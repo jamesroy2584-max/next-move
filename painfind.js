@@ -248,6 +248,7 @@ function vSafe() {
     <div class="pf-opts">${FLAGS.map(([k, t]) => `<button type="button" class="pf-opt flag" data-pff="${k}"><span><b>${esc(t)}</b></span></button>`).join("")}</div></section>
     <div class="pf-nav"><button class="btn primary lg" data-pf="next">None of these</button></div>
     ${H.sick ? `<p class="muted sm">Not really pain? <button class="linkbtn" data-pf="sick">Feeling sick or wiped out instead</button></p>` : ""}
+    ${H.nf ? `<p class="muted sm">Numb, tingling, or weird skin feelings? <button class="linkbtn" data-pf="nf">Nerve and skin check</button></p>` : ""}
     <p class="muted fine">Not medical advice. If something feels seriously wrong, trust that and call.</p>`;
 }
 function vFlag() {
@@ -312,6 +313,7 @@ function vPlan() {
     <section class="pf-wrap"><h2>Try these, in order</h2><p class="muted sm">One at a time. Tap each one when you've done it. Doing just the first one counts.</p>
       <ol class="pf-steps">${K.steps.map(([t, s, a], i) => `<li class="${d.tried.includes(i) ? "done" : ""}"><button type="button" class="pf-step" role="checkbox" aria-checked="${d.tried.includes(i)}" data-pfd="${i}"><span class="pf-box" aria-hidden="true"></span><span><b>${esc(t)}</b>${s ? `<span class="sm">${esc(s)}</span>` : ""}</span></button>${actBtn(a)}</li>`).join("")}</ol></section>
     ${others.length ? `<section class="pf-wrap"><h2>Doesn't sound right?</h2><p class="muted sm">It could also be:</p><div class="cta-row">${others.map((o) => `<button class="btn ghost sm" data-pfk="${o.k}">${esc(KIND[o.k].n)}</button>`).join("")}${d.alt ? `<button class="btn ghost sm" data-pfk="">Back to my first guess</button>` : ""}</div></section>` : d.alt ? `<div class="cta-row"><button class="btn ghost sm" data-pfk="">Back to my first guess</button></div>` : ""}
+    ${H.nf && (k === "nerve" || d.feel.includes("nerve") || d.where.includes("skin")) ? `<section class="pf-wrap"><p class="muted sm">Burning, tingling, numb or muffled skin, touch that hurts, or restless legs? The nerve and skin check sorts those out in more detail.</p><div class="cta-row"><button class="btn ghost sm" data-pf="nf">Nerve and skin check</button></div></section>` : ""}
     ${docBox()}
     <section class="pf-wrap pf-call"><h2>When to call</h2><p>${esc(K.call)}</p>${K.tel ? `<div class="cta-row"><a class="btn sos sm" href="tel:911">Call 911</a></div>` : ""}</section>
     <div class="pf-nav">${d.saved ? `<button class="btn primary lg" data-pf="done">Done</button>` : `<button class="btn ghost" data-pf="back">Back</button><button class="btn primary lg" data-pf="save">Save. Ask me later if it helped</button>`}</div>
@@ -361,6 +363,7 @@ function bind(m) {
     if (a === "scandone") { d.scan = -1; d.step = "feel"; return re(); }
     if (a === "save") return saveIt();
     if (a === "sick") return H.sick();
+    if (a === "nf") return H.nf();
     if (a === "done") { d = null; H.back(); }
   });
 }

@@ -178,7 +178,7 @@ window.GUIDES.push(
   voice: "MS pain comes in flavors, and each one needs a different fix. Naming it is half the work. The other half is your doctor.",
   callouts: ["Nerve: burning, pins, shocks.", "Hug: band around the chest.", "Face: sudden stabbing pain.", "Muscle: from posture and gait."],
   steps: [
-    "Pain is common in MS. Name the type and your doctor can pick the right treatment. Regular painkillers often don't touch nerve pain.",
+    "Pain is common in MS. Name the type and your doctor can pick the right treatment. Regular painkillers often don't touch nerve pain. Numb, muffled, tingling, touch-sensitive skin, or restless legs? Health, Nerve and skin check sorts those out.",
     "Nerve pain (neuropathic). Burning, pins and needles, electric, or cold feelings, often in the legs or feet. Usual meds: gabapentin, pregabalin, duloxetine, amitriptyline. Cooling or warmth can help.",
     "MS hug. A squeezing band around the chest or belly, from tight muscles between the ribs. Pressure from a snug shirt or wrap, slow breathing, and warmth can help. Chest pain could be your heart, so check that first.",
     "Lhermitte's sign. A quick electric shock down the spine when you bend your neck forward. Usually brief. New or returning? Tell your neurologist; it can signal a relapse.",
@@ -190,7 +190,7 @@ window.GUIDES.push(
   shortcut: "Burning or shocks? Nerve pain. Chest band? MS hug, but rule out the heart. Face stabbing? Trigeminal. Sore back? Muscles.",
   avoid: ["Don't assume chest pain is the MS hug. Get it checked.", "Don't stop nerve pain meds suddenly. Taper with your doctor.", "Don't accept \"just live with it\" without trying options."],
   sources: [PAIN, PAINM, PAINB, HUG, HUGER, TP, UP, VAP, CCP],
-  m: M({ head: ["pain", "anxious", "tired"], kw: ["pain", "nerve pain", "neuropathic", "burning", "ms hug", "hug", "chest squeeze", "lhermitte", "trigeminal", "face pain", "back pain", "electric shock", "dysesthesia", "pregabalin", "gabapentin"] })
+  m: M({ head: ["pain", "anxious", "tired"], kw: ["pain", "nerve pain", "neuropathic", "burning", "ms hug", "hug", "chest squeeze", "lhermitte", "trigeminal", "face pain", "back pain", "electric shock", "dysesthesia", "pregabalin", "gabapentin", "allodynia", "numb", "numbness", "tingling", "pins and needles", "restless legs", "rls", "hypoesthesia", "paresthesia"] })
 },
 {
   id: "mspainflare", grp: "ms", title: "Bad Pain Day: The Today Plan", short: "What to do in the next hour", mins: 2, e: 1,
