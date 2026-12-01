@@ -126,8 +126,10 @@ function lines(from) {
   return [`Pain checks (DVPRS-style, 0-10): ${E.length}, average ${avg("p")}, highest ${Math.max(...P)}. Mild ${B.mild}, moderate ${B.moderate}, severe ${B.severe}.`,
     inter.length ? `Pain interference, past 24 hours (average 0-10): ${inter.join(", ")}.` : ""].filter(Boolean);
 }
+// v172: interference averages for the doctor charts
+function inter(from) { const E = pc().filter((e) => e.d >= from); return SUP.map(([k, h]) => { const v = E.filter((e) => e[k] != null).map((e) => e[k]); return v.length ? { k, l: h.replace(/^Your /, ""), v: v.reduce((a, x) => a + x, 0) / v.length, n: v.length } : null; }).filter(Boolean); }
 // Folded into the day-by-day history
 const days = (from) => pc().filter((e) => !from || e.d >= from);
 
-return { SCALE, COL, band, BAND_W, desc, word, dot, scale, bindScale, todayPain, adjust, energyCap, planNote, fitLine, vPain, bPain, reset, card, row, lines, days };
+return { SCALE, COL, band, BAND_W, desc, word, dot, scale, bindScale, todayPain, adjust, energyCap, planNote, fitLine, vPain, bPain, reset, card, row, lines, inter, days };
 };

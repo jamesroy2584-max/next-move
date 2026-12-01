@@ -13,7 +13,7 @@ const SYM = /numb|tingl|vision|blur|double|dizz|vertigo|fall|fell|trip|spasm|sti
 // ---- logging ----
 function log(sr) {
   const w = wxToday();
-  const e = { d: today(), at: sr.at || Date.now(), time: sr.time, fuel: sr.fuel, loc: sr.loc, body: sr.body, head: sr.head || [], ...(sr.pain != null ? { pain: sr.pain } : {}), ...(sr.sleep ? { sleep: sr.sleep } : {}), ...(sr.sym && sr.sym.length ? { sym: sr.sym.slice(0, 6) } : {}), ...(sr.note ? { note: String(sr.note).slice(0, 200) } : {}), ...(w ? { feels: w.max } : {}) };
+  const e = { d: today(), at: sr.at || Date.now(), time: sr.time, fuel: sr.fuel, loc: sr.loc, body: sr.body, head: sr.head || [], ...(sr.pain != null ? { pain: sr.pain } : {}), ...(sr.sleep ? { sleep: sr.sleep } : {}), ...(sr.sym && sr.sym.length ? { sym: sr.sym.slice(0, 6) } : {}), ...(sr.fuel === 1 && sr.tt && sr.tt.length ? { tt: sr.tt.slice(0, 6) } : {}), ...(sr.note ? { note: String(sr.note).slice(0, 200) } : {}), ...(w ? { feels: w.max } : {}) };
   const L = hx(); L.push(e); if (L.length > HX_MAX) L.splice(0, L.length - HX_MAX); save();
 }
 // One row per day: worst body, lowest energy, highest pain, worst sleep
@@ -21,13 +21,21 @@ function days(from) {
   const by = {};
   for (const e of hx()) { if (from && e.d < from) continue; const x = (by[e.d] ||= { d: e.d, n: 0, head: new Set(), notes: [] }); x.n++;
     if (e.body) x.body = Math.max(x.body || 0, e.body); if (e.fuel) x.fuel = Math.min(x.fuel || 9, e.fuel); if (e.pain != null) x.pain = Math.max(x.pain ?? -1, e.pain);
-    if (e.sleep) x.sleep = Math.min(x.sleep || 9, e.sleep); if (e.feels != null) x.feels = Math.max(x.feels ?? -99, e.feels); (e.head || []).forEach((h) => x.head.add(h)); if (e.note) x.notes.push(e.note); }
+    if (e.sleep) x.sleep = Math.min(x.sleep || 9, e.sleep); if (e.feels != null) x.feels = Math.max(x.feels ?? -99, e.feels); (e.head || []).forEach((h) => x.head.add(h)); (e.tt || []).forEach((t) => (x.tt ||= new Set()).add(t)); if (e.note) x.notes.push(e.note); }
   for (const e of (H.painDays?.(from) || [])) { const x = (by[e.d] ||= { d: e.d, n: 0, head: new Set(), notes: [] }); x.pain = Math.max(x.pain ?? -1, e.p); }
   // Quick-log sleep ratings (1-5) fold into the same bad/OK/good scale: 1-2 bad, 3 OK, 4-5 good. Worst of the day wins.
   for (const e of (S().trk?.log || [])) { if (e.k !== "sleep" || e.v == null || (from && e.d < from)) continue; const x = (by[e.d] ||= { d: e.d, n: 0, head: new Set(), notes: [] });
     x.sleep = Math.min(x.sleep || 9, e.v <= 2 ? 1 : e.v === 3 ? 2 : 3); x.s5 = Math.min(x.s5 || 9, e.v); }
+  // v173: energy crashes from the one-tap tracker, per day
+  for (const e of (S().trk?.log || [])) { if (e.k !== "crash" || (from && e.d < from)) continue; const x = (by[e.d] ||= { d: e.d, n: 0, head: new Set(), notes: [] }); x.crash = (x.crash || 0) + 1; }
   return Object.values(by).sort((a, b) => a.d < b.d ? -1 : 1);
 }
+const TTW = { body: "body tired", brain: "brain tired", sleepy: "sleepy", drained: "drained by people or noise", wired: "wired but tired", nowhere: "out of nowhere, rest doesn't fix it" };
+const TTS = { body: "Body", brain: "Brain", sleepy: "Sleepy", drained: "Drained", wired: "Wired", nowhere: "Rest won't fix" };
+const ttCount = (D) => { const c = {}; D.forEach((d) => d.tt && d.tt.forEach((t) => c[t] = (c[t] || 0) + 1)); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+const ttDays = (k) => days().filter((d) => d.tt && d.tt.has(k)).length;
+// v173: tasks done per day, for the payback pattern
+function doneByDay() { const c = {}; for (const t of (S().tasks || [])) { const L = (t.log || []).filter((l) => l.a === "done"); if (L.length) L.forEach((l) => { const d = new Date(l.at).toLocaleDateString("en-CA"); c[d] = (c[d] || 0) + 1; }); else if (t.done) { const d = new Date(t.done).toLocaleDateString("en-CA"); c[d] = (c[d] || 0) + 1; } } return c; }
 const fitDays = () => new Set([...(S().fit?.log || []).map((l) => l.d), ...(S().fit?.prog?.hist || []).map((h) => h.d)]);
 
 // ---- patterns: honest and simple, only with enough data ----
@@ -47,6 +55,11 @@ function patterns(D, early) {
   if (ok(A, B)) { const lo = (a) => Math.round(100 * a.filter((x) => x.fuel === 1).length / a.length), a = lo(A), b = lo(B); if (Math.abs(a - b) >= G) out.push(early ? `Low energy the next day has come up ${mo(a, b)} often after days you moved, so far.` : `Exercise: low energy the next day ${a}% of the time after you moved, ${b}% after you didn't.`); }
   // v157: pain on days you moved vs days you didn't (same day)
   const wp = D.filter((d) => d.pain != null), PM = wp.filter((d) => F.has(d.d)), PN = wp.filter((d) => !F.has(d.d));
+  // v173: payback. Low energy or a crash the day after a busy day (4+ tasks done) vs a lighter day.
+  const DN = doneByDay(), rough = (x) => x.fuel === 1 || x.crash > 0, hasE = (x) => x && (x.fuel || x.crash);
+  const nxt = (busy) => D.filter((d) => hasE(byD[next(d.d)]) && ((DN[d.d] || 0) >= 4) === busy).map((d) => byD[next(d.d)]);
+  const PB = nxt(true), PL = nxt(false);
+  if (ok(PB, PL)) { const r = (a) => Math.round(100 * a.filter(rough).length / a.length), a = r(PB), b = r(PL); if (Math.abs(a - b) >= G) out.push(early ? `Low energy or a crash the next day has come up ${mo(a, b)} often after busy days, so far.` : `Day after a busy day: low energy or a crash the next day ${a}% of the time after busy days (4+ tasks done), ${b}% after lighter days.`); }
   if (ok(PM, PN)) { const av = (a) => a.reduce((s, x) => s + x.pain, 0) / a.length, a = av(PM), b = av(PN); if (Math.abs(a - b) >= GP) out.push(early ? `Pain has run ${a < b ? "lower" : "higher"} on days you moved, so far.` : `Pain: averaged ${a.toFixed(1)} on days you moved, ${b.toFixed(1)} on days you didn't.`); }
   return out;
 }
@@ -70,6 +83,7 @@ function summary(sinceDays) {
     P.length ? `Pain (0-10, worst of the day): average ${(P.reduce((s, x) => s + x, 0) / P.length).toFixed(1)}, highest ${Math.max(...P)}, on ${P.length} days rated.` : "",
     ...(H.painLines?.(from) || []),
     `Energy: low on ${cnt("fuel", 1)} days, some on ${cnt("fuel", 2)}, good on ${cnt("fuel", 3)}.`,
+    ...(() => { const T = ttCount(D), nw = (T.find(([k]) => k === "nowhere") || [0, 0])[1]; return T.length ? [`Kind of tired, on low-energy days: ${T.map(([k, c]) => `${TTW[k] || k} ${c}`).join(", ")}.`, ...(nw ? [`Fatigue that came on without exertion and wasn't relieved by rest: ${nw} day${nw === 1 ? "" : "s"}.`] : [])] : []; })(),
     D.some((d) => d.sleep) ? `Sleep: bad ${cnt("sleep", 1)} nights, OK ${cnt("sleep", 2)}, good ${cnt("sleep", 3)}${D.some((d) => d.s5) ? " (check-ins plus quick-log 1-5 ratings: 1-2 bad, 3 OK, 4-5 good)" : ""}.` : "",
     topH.length ? `Most common feelings: ${topH.join(", ")}.` : "",
     `Exercise: active on ${act} of ${sinceDays} days.${f.prog ? ` Starter plan: ${f.prog.track === "sstr" ? "seated strength" : f.prog.track === "seat" ? "seated gentle" : f.prog.track === "bal" ? "balance" : f.prog.track === "stand" ? "standing strength" : f.prog.track === "yoga" ? "stretch and yoga" : "kettlebell"}, ${f.prog.hist?.length || 0} sessions logged.` : ""}`,
@@ -82,6 +96,69 @@ function summary(sinceDays) {
   return L.filter((x, i) => x !== "" || (L[i - 1] !== "" && i)).join("\n").replace(/\n{3,}/g, "\n\n");
 }
 const fmt = (d) => new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+
+// ---- v172: doctor summary at a glance (charts). Static SVG, calm colors, prints in black and white. ----
+function viz(sinceDays) {
+  const from = isoOff(-sinceDays + 1), D = days(from), P = D.filter((d) => d.pain != null), I = H.painInter?.(from) || [];
+  const nb = [3, 2, 1].map((v) => D.filter((d) => d.body === v).length), nB = nb[0] + nb[1] + nb[2];
+  const A = H.painAreas?.(from) || { c: {}, n: 0 };
+  const DE = D.filter((d) => d.fuel || d.crash), TC = ttCount(D);
+  if (!P.length && !nB && !I.length && !A.n && !DE.length) return "";
+  const out = [], t0 = new Date(from + "T12:00").getTime(), span = Math.max(1, sinceDays - 1);
+  const dayIx = (d) => Math.round((new Date(d + "T12:00").getTime() - t0) / 864e5);
+  const sd = (d) => new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const thin = (n, w) => `<p class="hv-n">Based on ${n} ${w}${n === 1 ? "" : "s"}${n < 8 ? ". Too few to read much into yet" : ""}.</p>`;
+  if (P.length) {
+    const W = 340, Ht = 150, L = 26, R = 44, T = 12, B = 22, x = (d) => L + (W - L - R) * dayIx(d) / span, y = (v) => T + (Ht - T - B) * (1 - v / 10);
+    const avg = P.reduce((s, d) => s + d.pain, 0) / P.length, hi = Math.max(...P.map((d) => d.pain));
+    const grid = [0, 5, 10].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="hv-grid"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="hv-t">${v}</text>`).join("");
+    const dots = P.map((d) => `<circle cx="${x(d.d).toFixed(1)}" cy="${y(d.pain).toFixed(1)}" r="4" class="hv-dot"><title>${esc(sd(d.d))}: ${d.pain}</title></circle>`).join("");
+    const ay = y(avg);
+    out.push(`<figure class="hv-c"><figcaption><b>Pain, worst of each day</b><span>Average ${avg.toFixed(1)}, highest ${hi}, out of 10</span></figcaption>
+      <svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Pain by day: ${P.length} days rated, average ${avg.toFixed(1)}, highest ${hi}">${grid}
+      <line x1="${L}" x2="${W - R}" y1="${ay}" y2="${ay}" class="hv-avg"/><text x="${W - R + 6}" y="${ay + 4}" class="hv-t hv-at">avg ${avg.toFixed(1)}</text>${dots}
+      <text x="${L}" y="${Ht - 6}" class="hv-t">${esc(sd(from))}</text><text x="${W - R}" y="${Ht - 6}" text-anchor="end" class="hv-t">${esc(sd(today()))}</text></svg>
+      ${thin(P.length, "day")}<p class="hv-n">Days you didn't rate are left blank.</p></figure>`);
+  }
+  // v173: energy and crashes on the same timeline as pain
+  if (DE.length) {
+    const W = 340, Ht = 84, L = 26, R = 44, x = (d) => L + (W - L - R) * dayIx(d) / span, bw = Math.max(2.5, Math.min(10, (W - L - R) / (span + 1) * 0.8));
+    const nf = [1, 2, 3].map((v) => D.filter((d) => d.fuel === v).length), nc = D.reduce((s, d) => s + (d.crash || 0), 0), ncd = D.filter((d) => d.crash).length;
+    const cells = D.filter((d) => d.fuel).map((d) => `<rect x="${(x(d.d) - bw / 2).toFixed(1)}" y="24" width="${bw.toFixed(1)}" height="26" rx="1.5" class="hv-e f${d.fuel}"><title>${esc(sd(d.d))}: energy ${FUELW[d.fuel].toLowerCase()}</title></rect>`).join("");
+    const cr = D.filter((d) => d.crash).map((d) => { const cx = x(d.d); return `<path d="M${(cx - 5).toFixed(1)} 8h10l-5 9z" class="hv-cr"><title>${esc(sd(d.d))}: ${d.crash} crash${d.crash > 1 ? "es" : ""} logged</title></path>`; }).join("");
+    out.push(`<figure class="hv-c hv-wide"><figcaption><b>Energy and crashes</b><span>Low on ${nf[0]}, some on ${nf[1]}, good on ${nf[2]} days${nc ? `. ${nc} crash${nc > 1 ? "es" : ""} on ${ncd} day${ncd > 1 ? "s" : ""}` : ""}</span></figcaption>
+      <svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Energy by day: low ${nf[0]}, some ${nf[1]}, good ${nf[2]}${nc ? `, ${nc} crashes logged` : ""}"><line x1="${L}" x2="${W - R}" y1="50.5" y2="50.5" class="hv-grid"/>${cells}${cr}
+      <text x="${L}" y="${Ht - 8}" class="hv-t">${esc(sd(from))}</text><text x="${W - R}" y="${Ht - 8}" text-anchor="end" class="hv-t">${esc(sd(today()))}</text></svg>
+      <p class="hv-key"><span><i class="hv-sw f1"></i>Low</span><span><i class="hv-sw f2"></i>Some</span><span><i class="hv-sw f3"></i>Good</span>${nc ? `<span><i class="hv-tri" aria-hidden="true">▼</i>Crash logged</span>` : ""}</p>
+      ${thin(DE.length, "day")}<p class="hv-n">Days without a check-in are left blank.</p></figure>`);
+  }
+  if (nB) {
+    const segs = [["b3", "Bad", nb[0]], ["b2", "Some symptoms", nb[1]], ["b1", "OK", nb[2]]].filter((s) => s[2]);
+    out.push(`<figure class="hv-c"><figcaption><b>Body, day by day</b><span>${nB} of ${sinceDays} days logged</span></figcaption>
+      <div class="hv-stack" role="img" aria-label="${segs.map((s) => `${s[1]} ${s[2]}`).join(", ")}">${segs.map((s) => `<i class="${s[0]}" style="flex:${s[2]}">${s[2]}</i>`).join("")}</div>
+      <p class="hv-key">${segs.map((s) => `<span><i class="hv-sw ${s[0]}"></i>${s[1]} ${s[2]}</span>`).join("")}</p>${thin(nB, "day")}</figure>`);
+  }
+  if (I.length) {
+    const n = Math.max(...I.map((r) => r.n));
+    out.push(`<figure class="hv-c"><figcaption><b>What pain got in the way of</b><span>Average, 0 = not at all, 10 = completely</span></figcaption>
+      <div class="hv-bars">${I.map((r) => `<div class="hv-bar"><span>${esc(r.l[0].toUpperCase() + r.l.slice(1))}</span><div class="hv-track"><i style="width:${(r.v * 10).toFixed(0)}%"></i></div><b>${r.v.toFixed(1)}</b></div>`).join("")}</div>
+      ${thin(n, "pain check")}</figure>`);
+  }
+  if (TC.length) {
+    const mx = TC[0][1], nT = D.filter((d) => d.tt).length;
+    out.push(`<figure class="hv-c"><figcaption><b>What kind of tired</b><span>Days each was picked, on low-energy check-ins</span></figcaption>
+      <div class="hv-bars">${TC.map(([k, c]) => `<div class="hv-bar"><span>${esc(TTS[k] || k)}</span><div class="hv-track"><i style="width:${(100 * c / mx).toFixed(0)}%"></i></div><b>${c}</b></div>`).join("")}</div>
+      ${TC.some(([k]) => k === "nowhere") ? `<p class="hv-n">Rest won't fix = came on out of nowhere, not relieved by rest.</p>` : ""}${thin(nT, "day")}</figure>`);
+  }
+  if (A.n) {
+    const RL = H.painRL?.() || {}, rk = Object.entries(A.c).sort((a, b) => b[1] - a[1]);
+    out.push(`<figure class="hv-c"><figcaption><b>Where it hurt</b><span>Areas marked in the pain finder. Darker = more often</span></figcaption>
+      <div class="hv-map">${H.painHeat(A.c)}<ol class="hv-rank">${rk.map(([k, n]) => `<li><span>${esc(RL[k] || k)}</span><b>${n}</b></li>`).join("")}</ol></div>
+      ${thin(A.n, "pain finder use")}</figure>`);
+  }
+  return `<div class="hx-viz" id="hx-viz"><h3>At a glance</h3><p class="hv-n hv-pr">Symptom summary at a glance, ${esc(fmt(from))} to ${esc(fmt(today()))}. Self-reported in the Next Move app. Full details on the next page.</p>${out.join("")}</div>`;
+}
 
 // ---- heat (opt-in, Open-Meteo) ----
 const wx = () => S().wx || null; // {on, name, lat, lon, day, max, hrs:[...], got}
@@ -132,6 +209,7 @@ function vHx() {
       <div class="chips" role="radiogroup" aria-label="How far back">${[[30, "30 days"], [90, "3 months"], [180, "6 months"]].map(([v, l]) => `<button role="radio" aria-checked="${hxRange === v}" data-hxr="${v}">${l}</button>`).join("")}</div>
       <label class="fld"><span>Questions for the visit <em>(optional)</em></span><textarea id="hx-q" rows="3" placeholder="One per line">${esc(S().hxQ || "")}</textarea></label>
       ${H.pfPick?.(isoOff(-hxRange + 1)) || ""}
+      ${viz(hxRange)}
       <pre class="hx-sum" id="hx-sum">${esc(summary(hxRange))}</pre>
       <div class="cta-row"><button class="btn primary" id="hx-copy">Copy</button>${navigator.share ? `<button class="btn ghost" id="hx-share">Share</button>` : ""}<button class="btn ghost" id="hx-print">Print</button></div></section>
     <section class="fx-sec"><h2>Heat warnings</h2>
@@ -176,5 +254,5 @@ function weekNote() {
   const bits = [`${n} day${n === 1 ? "" : "s"} checked in`]; if (mv) bits.push(`${mv} day${mv === 1 ? "" : "s"} you moved`); if (pn.length) bits.push(`pain rated ${pn.length} time${pn.length === 1 ? "" : "s"}`);
   return { tier: "start", text: `So far: ${bits.join(", ")}.`, n };
 }
-return { log, vHx, bHx, heatCard, heatLine, wxFetch, prompt, card, summary, days, weekNote };
+return { log, vHx, bHx, heatCard, heatLine, wxFetch, prompt, card, summary, days, weekNote, ttDays };
 };

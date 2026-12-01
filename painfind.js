@@ -222,20 +222,24 @@ const chk = (attr, k, label, on, sub) => `<button type="button" class="pf-opt${o
 
 // Body figure, front and back. Shows what you've picked; the buttons do the picking.
 function fig(sel) {
-  const on = (k) => (sel.includes(k) || sel.includes("skin") ? " on" : "");
+  const on0 = (k) => (sel.includes(k) || sel.includes("skin") ? " on" : "");
+  return figW((k) => `class="pf-z${on0(k)}"`, `Body outline, front and back${sel.length ? ". Marked: " + esc(sel.map((k) => RL[k]).join(", ")) : ""}`, "pf-fig");
+}
+// z(k) returns the attributes for zone k. Shared by the picker figure and the doctor-summary heat map.
+function figW(z, label, cls) {
   const body = (ox, back) => `
-    <circle class="pf-z${on("head")}" cx="${ox}" cy="22" r="16"/>${back ? "" : `<ellipse class="pf-z${on("face")}" cx="${ox}" cy="29" rx="10" ry="7"/>`}
-    <rect class="pf-z${on("neck")}" x="${ox - 6}" y="37" width="12" height="10" rx="3"/>
-    <rect class="pf-z${on(back ? "upback" : "chest")}" x="${ox - 20}" y="46" width="40" height="40" rx="9"/>
-    <rect class="pf-z${on(back ? "lowback" : "belly")}" x="${ox - 18}" y="87" width="36" height="28" rx="7"/>
-    <ellipse class="pf-z${on("shoulders")}" cx="${ox - 25}" cy="52" rx="9" ry="7"/><ellipse class="pf-z${on("shoulders")}" cx="${ox + 25}" cy="52" rx="9" ry="7"/>
-    <rect class="pf-z${on("arms")}" x="${ox - 37}" y="59" width="11" height="58" rx="5.5"/><rect class="pf-z${on("arms")}" x="${ox + 26}" y="59" width="11" height="58" rx="5.5"/>
-    <circle class="pf-z${on("arms")}" cx="${ox - 31.5}" cy="124" r="6"/><circle class="pf-z${on("arms")}" cx="${ox + 31.5}" cy="124" r="6"/>
-    <rect class="pf-z${on("hips")}" x="${ox - 20}" y="116" width="40" height="22" rx="8"/>
-    <rect class="pf-z${on("legs")}" x="${ox - 18}" y="139" width="15" height="84" rx="7"/><rect class="pf-z${on("legs")}" x="${ox + 3}" y="139" width="15" height="84" rx="7"/>
-    <ellipse class="pf-z${on("feet")}" cx="${ox - 11}" cy="229" rx="9" ry="5"/><ellipse class="pf-z${on("feet")}" cx="${ox + 11}" cy="229" rx="9" ry="5"/>
+    <circle ${z("head")} cx="${ox}" cy="22" r="16"/>${back ? "" : `<ellipse ${z("face")} cx="${ox}" cy="29" rx="10" ry="7"/>`}
+    <rect ${z("neck")} x="${ox - 6}" y="37" width="12" height="10" rx="3"/>
+    <rect ${z(back ? "upback" : "chest")} x="${ox - 20}" y="46" width="40" height="40" rx="9"/>
+    <rect ${z(back ? "lowback" : "belly")} x="${ox - 18}" y="87" width="36" height="28" rx="7"/>
+    <ellipse ${z("shoulders")} cx="${ox - 25}" cy="52" rx="9" ry="7"/><ellipse ${z("shoulders")} cx="${ox + 25}" cy="52" rx="9" ry="7"/>
+    <rect ${z("arms")} x="${ox - 37}" y="59" width="11" height="58" rx="5.5"/><rect ${z("arms")} x="${ox + 26}" y="59" width="11" height="58" rx="5.5"/>
+    <circle ${z("arms")} cx="${ox - 31.5}" cy="124" r="6"/><circle ${z("arms")} cx="${ox + 31.5}" cy="124" r="6"/>
+    <rect ${z("hips")} x="${ox - 20}" y="116" width="40" height="22" rx="8"/>
+    <rect ${z("legs")} x="${ox - 18}" y="139" width="15" height="84" rx="7"/><rect ${z("legs")} x="${ox + 3}" y="139" width="15" height="84" rx="7"/>
+    <ellipse ${z("feet")} cx="${ox - 11}" cy="229" rx="9" ry="5"/><ellipse ${z("feet")} cx="${ox + 11}" cy="229" rx="9" ry="5"/>
     <text x="${ox}" y="250" text-anchor="middle" class="pf-fl">${back ? "Back" : "Front"}</text>`;
-  return `<svg class="pf-fig" viewBox="0 0 240 258" role="img" aria-label="Body outline, front and back${sel.length ? ". Marked: " + esc(sel.map((k) => RL[k]).join(", ")) : ""}">${body(60, false)}${body(180, true)}</svg>`;
+  return `<svg class="${cls}" viewBox="0 0 240 258" role="img" aria-label="${label}">${body(60, false)}${body(180, true)}</svg>`;
 }
 
 function vSafe() {
@@ -406,6 +410,15 @@ function card() {
   return `<section class="share-box pf-card"><div><h2>Something hurts?</h2><p class="muted sm">Figure out where, what kind, and what to try. Has a slow body scan for when you can't tell.${L.length ? ` Used ${L.length} time${L.length === 1 ? "" : "s"} this week.` : ""}</p></div><button class="btn primary" data-go-pf>Pain finder</button></section>`;
 }
 const btn = (cls = "ghost") => `<button class="btn ${cls}" data-go-pf>Something hurts?</button>`;
+// v172: where it hurt, counted, for the doctor-summary body map
+function areas(from) { const c = {}, E = log().filter((e) => !e.flag && e.d >= from && (e.where || []).length); E.forEach((e) => e.where.forEach((k) => c[k] = (c[k] || 0) + 1)); return { c, n: E.length }; }
+function heatFig(c) {
+  const mx = Math.max(1, ...Object.entries(c).filter(([k]) => k !== "skin").map(([, n]) => n));
+  const z = (k) => c[k] ? `class="hv-z on" style="fill-opacity:${(0.3 + 0.7 * c[k] / mx).toFixed(2)}"` : `class="hv-z"`;
+  const list = Object.entries(c).filter(([k]) => k !== "skin").sort((a, b) => b[1] - a[1]).map(([k, n]) => `${RL[k] || k} ${n}`).join(", ");
+  return figW(z, esc(`Where it hurt: ${list || "none marked"}${c.skin ? `. All over or skin ${c.skin}` : ""}`), "hv-fig");
+}
+const RNAME = RL;
 function lines(from) {
   const E = log().filter((e) => !e.flag && e.d >= from); if (!E.length) return [];
   const cnt = (key, map) => { const c = {}; E.forEach((e) => (e[key] || []).forEach((k) => c[k] = (c[k] || 0) + 1)); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${(map === RL ? RS[k] : FS[k]) || lc(map[k] || k)} ${n}`).join(", "); };
@@ -446,5 +459,5 @@ function nudge(sr) {
   return `<section class="share-box pf-card"><div><h2>Not sure what kind of pain it is?</h2><p class="muted sm">The pain finder asks a few easy questions, then tells you what to try first.</p></div><button class="btn primary" data-go-pf>Pain finder</button></section>`;
 }
 
-return { view, bind, start, back, card, btn, lines, docPick, bindPick, nudge, followCard, bindFollow, guess, KIND };
+return { view, bind, start, back, card, btn, lines, areas, heatFig, RNAME, docPick, bindPick, nudge, followCard, bindFollow, guess, KIND };
 };

@@ -40,12 +40,15 @@ const NHSITCH = ["NHS: Itchy skin", "https://www.nhs.uk/conditions/itchy-skin/"]
 const NHSDIZ = ["NHS: Dizziness", "https://www.nhs.uk/conditions/dizziness/"];
 const NHSVERT = ["NHS: Vertigo", "https://www.nhs.uk/conditions/vertigo/"];
 const NHSNOSE = ["NHS: Nosebleed", "https://www.nhs.uk/conditions/nosebleed/"];
-const NHSTIRED = ["NHS: Tiredness and fatigue", "https://www.nhs.uk/conditions/tiredness-and-fatigue/"];
+const NHSTIRED = ["NHS: Tiredness and fatigue", "https://www.nhs.uk/symptoms/tiredness-and-fatigue/"];
 const NMSSFAT = ["National MS Society: Fatigue management (for professionals)", "https://www.nationalmssociety.org/for-professionals/for-healthcare-professionals/managing-and-treating-ms/symptom-management/fatigue-management"];
 const VAFAT = ["National MS Society and VA: Fatigue in MS (flyer)", "https://www.va.gov/MS/RESOURCES/Brochures/NMSS_flyer_fatigue.pdf"];
 const NMSSREL = ["National MS Society: Managing relapses", "https://www.nationalmssociety.org/managing-ms/treating-ms/managing-relapses"];
 const NMSSHEAT = ["National MS Society: Acing temperature control", "https://www.nationalmssociety.org/news-and-magazine/momentum-magazine/living-well/acing-temperature-control"];
 const NMSSENERGY = ["National MS Society: Tips to conserve energy", "https://www.nationalmssociety.org/news-and-magazine/momentum-magazine/living-well/tips-to-conserve-energy"];
+const CDCPEM = ["CDC: Symptoms of ME/CFS (post-exertional malaise)", "https://www.cdc.gov/me-cfs/signs-symptoms/"];
+const SJOFAT = ["Sjögren's Foundation: 13 types of Sjögren's fatigue", "https://sjogrens.org/blog/2019/13-types-of-sjogrens-fatigue"];
+const AUTBURN = ["Raymaker et al., Defining autistic burnout (Autism in Adulthood, 2020)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7313636/"];
 const L988 = ["988 Suicide and Crisis Lifeline", "https://988lifeline.org/"];
 
 const M = (o) => ({ head: ["tired", "pain", "fine"], loc: ["home", "bed"], who: ["alone", "family"], ...o, kw: [...new Set([...(o.kw || []), "sick", "ill", "home care", "nurse", "home remedy", "feel bad", "under the weather"])] });
@@ -344,23 +347,23 @@ window.GUIDES.push(
   m: M({ kw: ["nosebleed", "nose bleed", "bloody nose", "epistaxis", "dry nose"] })
 },
 {
-  id: "homefatigue", grp: "home", title: "Wiped Out: Sorting the Kind of Tired", short: "MS fatigue, heat, sleep, meds, crash, overload, or mood", mins: 6, e: 1,
-  voice: "Tired has flavors. Each one has a different fix.",
-  callouts: ["Set today's energy budget.","Heat drains MS batteries: cool down first.","Check the easy causes: water, food, sleep, meds.","Planned rest before the crash. Weeks of it: see the doctor."],
+  id: "homefatigue", grp: "home", title: "Kinds of Tired: Name It, Then Fix That One", short: "Crash, sleepy, overload, fatigue rest won't fix, and when to see a doctor", mins: 6, e: 1,
+  voice: "Tired has flavors. Each one has a different fix, and a couple have names nobody tells you.",
+  callouts: ["Set today's energy budget.", "Heat drains batteries: cool down first.", "Check the easy causes: water, food, sleep, meds.", "Planned rest before the crash. Weeks of it: see the doctor."],
   steps: [
-    "MS fatigue (lassitude) often shows up daily, gets worse as the day goes on, comes on suddenly, and gets worse with heat and humidity. Plan rests before you're empty, cool down, and do the important thing first.",
-    "Heat: even a small rise in body temperature can drain you. Cool drink, fan, cool cloth, and it usually lifts.",
-    "Sleep debt: short or broken sleep piles up. A 20 to 30 minute nap before 3 PM and an earlier, cooler bedtime. Loud snoring or gasping gets a doctor visit.",
-    "Crash: you did too much in the last day or two. Floor day today, and stop at 70 percent next time.",
-    "Medicine: new dose, new med, or timing change. Nerve pain meds, muscle relaxers, and drowsy antihistamines cause fatigue. Don't stop anything on your own; call your prescriber.",
-    "Running on empty, or overloaded: food and water first. Noise, people, and masking drain an autistic or ADHD brain; quiet and dim is the fix.",
-    "Down most days for 2 weeks or more, with no interest in things: that can be depression, which is common with MS and treatable. Tell your doctor. Thoughts of not wanting to be here: call or text 988.",
-    "Tired most days for weeks with no clear reason, or with weight loss, night sweats, or heavy thirst: see your doctor. Fatigue has lots of fixable causes.",
+    "Ask one question first: does rest fix it? Ordinary tired comes after doing a lot, and food, a sit-down, and a decent night fix it. If rest fixes it, that's the one. Rest is the treatment.",
+    "Sleepy: fighting to keep your eyes open. Short or broken sleep piles up. A 20 to 30 minute nap before 3 PM and an earlier, cooler bedtime. Loud snoring, gasping, or choking in your sleep gets a doctor visit.",
+    "Payback crash: fine while you do it, wrecked hours or a day or two later. Floor day today, and stop at 70 percent next time. If even small things, like a shower or a phone call, bring a crash that lasts days, that has a name: post-exertional malaise (PEM). It's a core sign of ME/CFS and worth naming to a doctor.",
+    "Out of nowhere, and rest doesn't fix it: fatigue that comes from an illness itself, not from what you did. It has names. In MS it's called lassitude: often daily, worse as the day goes on, can hit suddenly, and worse in heat. Sjögren's, lupus, and other autoimmune conditions have their own version. Tell your doctor in those words: \"fatigue that rest doesn't fix.\"",
+    "Overloaded: people, noise, light, and masking drain you, and quiet, dim, alone time refills you. For autistic people, months of this can turn into autistic burnout: deep exhaustion, losing skills you had, and less tolerance for noise and light. Cutting demands helps it; pushing harder doesn't.",
+    "The easy ones to rule out: heat, hunger, thirst, and medicine. Cool down, eat something small, drink water. New med, new dose, or timing change? Nerve pain meds, muscle relaxers, and drowsy antihistamines cause fatigue. Don't stop anything on your own; call your prescriber.",
+    "Down most days for 2 weeks or more, with no interest in things: that can be depression, which is common with long-term illness and treatable. Tell your doctor. Thoughts of not wanting to be here: call or text 988.",
+    "Tired for a few weeks with no clear reason, or it's getting in the way of daily life, or it comes with weight loss, heavy thirst, mood changes, or a racing heart: see your doctor. Simple blood tests check for things like anemia, thyroid, and diabetes, and many causes are treatable. On a low-energy check-in, pick the kind of tired, and it shows up in your doctor summary.",
   ],
-  shortcut: "Name the kind of tired, then fix that one. The Wiped out finder does it in 4 taps.",
-  avoid: ["Don't push through MS fatigue to prove something. It usually means a longer crash.", "Don't spend a good day all at once."],
-  sources: [NMSSFAT, VAFAT, NMSSENERGY, NHSTIRED, L988],
-  m: M({ head: ["tired", "cantstart", "overwhelmed"], kw: ["fatigue", "tired", "exhausted", "wiped out", "no energy", "ms fatigue", "lassitude", "drained", "crash", "brain fog", "sleepy"] })
+  shortcut: "Does rest fix it? Yes: rest. No: note when it hits and tell your doctor, \"fatigue that rest doesn't fix.\" The Wiped out check sorts it in a few taps.",
+  avoid: ["Don't push through fatigue that rest doesn't fix to prove something. It usually means a longer crash.", "Don't spend a good day all at once.", "Don't let anyone call it laziness."],
+  sources: [NHSTIRED, CDCPEM, VAFAT, NMSSFAT, SJOFAT, AUTBURN, NMSSENERGY, L988],
+  m: M({ head: ["tired", "cantstart", "overwhelmed"], kw: ["fatigue", "tired", "exhausted", "wiped out", "no energy", "ms fatigue", "lassitude", "drained", "crash", "brain fog", "sleepy", "pem", "post-exertional malaise", "payback", "burnout", "autistic burnout", "rest doesn't help", "kinds of tired", "types of fatigue", "wired"] })
 }
 );
 window.GUIDES.forEach((g) => { if (!g.cheese && g.shortcut) g.cheese = g.shortcut; });

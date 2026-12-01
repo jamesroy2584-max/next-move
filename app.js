@@ -328,7 +328,9 @@ const SR = [
   { k: "pain", q: "Pain right now, 0 to 10", opts: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)]) },
   { k: "sleep", q: "Sleep last night", opts: [[1, "Bad"], [2, "OK"], [3, "Good"]] },
   // v137: what kind of symptoms, so the plan can hand you to the right nurse check. Only asked on a pain-or-symptoms day.
-  { k: "sym", q: "What kind? Tap any.", multi: 3, opts: [["pain", "Pain"], ["sick", "Sick: cold, flu, fever, stomach"], ["tired", "Wiped out"], ["dizzy", "Dizzy or woozy"], ["skin", "Cut, burn, bite, or rash"], ["flare", "Old symptoms flaring (like MS)"]] }
+  { k: "sym", q: "What kind? Tap any.", multi: 3, opts: [["pain", "Pain"], ["sick", "Sick: cold, flu, fever, stomach"], ["tired", "Wiped out"], ["dizzy", "Dizzy or woozy"], ["skin", "Cut, burn, bite, or rash"], ["flare", "Old symptoms flaring (like MS)"]] },
+  // v173: what kind of tired. Only asked on a low-energy day, on the optional last screen.
+  { k: "tt", q: "What kind of tired? Tap any.", multi: 3, opts: [["body", "Body tired: heavy, weak"], ["brain", "Brain tired: foggy, slow"], ["sleepy", "Sleepy: could nod off"], ["drained", "Drained by people or noise"], ["wired", "Wired but tired"], ["nowhere", "Out of nowhere, rest doesn't fix it"]] }
 ];
 const SRQ = SR.slice(0, 4), SR_N = SRQ.length + 1; // four one-tap questions, then one optional "on your mind" screen
 const PLAN_TTL = 3 * 3600e3; // a plan stays put for 3 hours
@@ -495,6 +497,7 @@ function vSitrep() {
       <h2 class="sr-h2">${esc(H.q)}</h2>${chips(H, draftSR.head, 1)}
       ${draftSR.body >= 2 ? "" : painQ}
       <h2 class="sr-h2">Sleep last night</h2>${chips(SR.find((x) => x.k === "sleep"), draftSR.sleep, 0)}
+      ${draftSR.fuel === 1 ? `<h2 class="sr-h2">What kind of tired? Tap any.</h2>${chips(SR.find((x) => x.k === "tt"), draftSR.tt, 1)}` : ""}
       <h2 class="sr-h2">What's going on? Tap any.</h2>
       <div class="sr-opts many" role="group" aria-label="What's going on">${sitList(draftSR).map((x) => `<button type="button" class="sr-o sr-t" aria-pressed="${T.includes(x)}" data-t="${esc(x)}">${esc(x)}</button>`).join("")}</div>
       <label class="fld sr-else"><span class="sr-h2">Something else?</span><span class="mic-row"><input id="sr-note" type="text" autocomplete="off" placeholder="Optional. A few words is plenty." value="${esc(draftSR.typed || "")}">${micBtn("sr-note")}</span></label>
@@ -524,6 +527,17 @@ function nurseCard(sr) {
   if (!B.length) return "";
   const lst = why.length > 1 ? why.slice(0, -1).join(", ") + " and " + why[why.length - 1] : why[0];
   return `<section class="share-box nurse-card" aria-label="Nurse check"><div><p class="eyebrow">Nurse check</p><h2>You mentioned ${esc(lst)}</h2><p class="muted sm">A few easy questions, starting with a safety check, then a step-by-step plan. Not medical advice.</p></div><div class="cta-row">${B.join("")}</div></section>`;
+}
+/* v173: kind of tired. One small tip per kind picked, a link to the Kinds of tired guide, and a one-time
+   "there's a name for this" note once out-of-nowhere fatigue has come up on 3 or more days. */
+const TT_TIP = { body: "Body tired: sit down for tasks and pick the lightest one.", brain: "Brain tired: fewer decisions. One simple task with written steps.", sleepy: "Sleepy: a 20-minute rest beats pushing, before 3 PM if you can.", drained: "Drained by people or noise: quiet and dim first. A calm toy helps.", wired: "Wired but tired: lie down with something boring. Screens down.", nowhere: "Out of nowhere and rest doesn't fix it: rest anyway, keep today tiny, and keep logging it." };
+function tiredCard(sr) {
+  if (!sr || sr.fuel !== 1 || !(sr.tt || []).length || sr.loc === "trapped") return "";
+  const nd = sr.tt.includes("nowhere") ? NMHX.ttDays("nowhere") : 0, name = nd >= 3 && !S.ttSeen;
+  return `<section class="share-box tt-card" aria-label="Kind of tired"><div><p class="eyebrow">Low battery</p><h2>${name ? "There's a name for this" : "For this kind of tired"}</h2>
+    ${name ? `<p>Tiredness that comes out of nowhere and isn't fixed by rest is a known symptom of some illnesses, like MS, Sjögren's, and lupus. It isn't laziness. You've picked it on ${nd} days. Worth telling a doctor in those words: "fatigue that rest doesn't fix." Not medical advice.</p>` : ""}
+    <ul class="tt-tips">${sr.tt.map((k) => TT_TIP[k] ? `<li>${esc(TT_TIP[k])}</li>` : "").join("")}</ul></div>
+    <div class="cta-row"><button class="btn ghost" data-guide="homefatigue">Kinds of tired</button>${name ? `<button class="btn ghost" data-tt-ok>Got it</button>` : ""}</div></section>`;
 }
 function timeAgo(at) { const m = Math.round((Date.now() - at) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : `${Math.round(m / 1440)} days ago`; }
 const CARE = window.NMCare({ covered: (k) => RT.covers(k), S: () => S, save: () => save(), newTask: (o) => newTask(o), today: () => isoOff(0), esc: (s) => esc(s), rerender: () => render() });
@@ -895,6 +909,7 @@ function vBrief() {
     ${CARE.card(sr)}
     ${NMP.planNote(sr)}
     ${nurseCard(sr)}
+    ${tiredCard(sr)}
     ${NMT.planCard(sr)}
     ${sr.loc === "trapped" ? "" : NMT.todayRow() + RT.todayCard()}
     ${bakDue() ? bakNudge() : ""}
@@ -909,6 +924,7 @@ function vBrief() {
 function bBrief(m) {
   bNight(m);
   bindActs(m); bindGuideLinks(m); bindBak(m); NMT.bindPlan(m, S.sitrep); COACH.bindCard(m);
+  const tk = $("[data-tt-ok]", m); if (tk) tk.onclick = () => { S.ttSeen = 1; save(); render(); };
   $$("#b-resit, #b-resit2", m).forEach((b) => b.onclick = () => { draftSR = {}; sq = 0; go("sitrep"); });
   const d = $("#b-demo", m); if (d) d.onclick = () => { loadDemo(); save(); render(); toast("Example tasks added."); };
 }
@@ -3226,7 +3242,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 1, 2026 (171)";
+const APP_VER = "Dec 1, 2026 (173)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -3279,7 +3295,7 @@ const NMSF = window.NMSickFind({ $, $$, esc, isoOff, save, toast, S: () => S, re
 if (sfInit != null) NMSF.start(sfInit);
 if (/[?&]qa\b/.test(location.search)) window.__sf = NMSF.qa;
 const NMK = window.NMKit({ $, $$, esc, save, toast, S: () => S });
-const NMHX = window.NMHealth({ $, $$, esc, isoOff, save, render, toast, S: () => S, back: () => go(hxFrom), painLines: (f) => [...NMP.lines(f), ...NMPF.lines(f), ...NMSF.lines(f)], pfPick: (f) => NMPF.docPick(f) + NMSF.docPick(f), pfBind: (m, c) => { NMPF.bindPick(m, c); NMSF.bindPick(m, c); }, trkLines: (f) => [...NMT.lines(f), ...RT.lines(f)], painDays: (f) => NMP.days(f) });
+const NMHX = window.NMHealth({ $, $$, esc, isoOff, save, render, toast, S: () => S, back: () => go(hxFrom), painInter: (f) => NMP.inter(f), painAreas: (f) => NMPF.areas(f), painHeat: (c) => NMPF.heatFig(c), painRL: () => NMPF.RNAME, painLines: (f) => [...NMP.lines(f), ...NMPF.lines(f), ...NMSF.lines(f)], pfPick: (f) => NMPF.docPick(f) + NMSF.docPick(f), pfBind: (m, c) => { NMPF.bindPick(m, c); NMSF.bindPick(m, c); }, trkLines: (f) => [...NMT.lines(f), ...RT.lines(f)], painDays: (f) => NMP.days(f) });
 const NMF = window.NMFit({ checkin: () => { draftSR = {}; sq = 0; go("sitrep"); }, heat: () => NMHX.heatLine(), pain: () => NMP.fitLine(), $, $$, esc, uid, isoOff, save, render, toast, S: () => S, back: () => go(fitFrom), addLinked, hasLinked: (k) => !!fitTask(k), linkDone, moved: () => NMT.auto("move", "fx") });
 const NMT = window.NMTrack({ $, $$, esc, isoOff, save, toast, render: () => render(), S: () => S, hxDays: (f) => NMHX.days(f),
   taskFor: (k) => { // the open one due now: today's, closest to this time (morning vs evening meds)
