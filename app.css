@@ -2189,3 +2189,7 @@ details.fx-safe > p { margin: 8px 0 0; }
 #cr-wx { position: fixed; inset: 0; width: 100vw; height: 100dvh; pointer-events: none; z-index: 3; }
 .clk:not(.bwg) #cr-wx { display: none; }
 @media (prefers-reduced-motion: reduce) { #cr-wx { display: none; } }
+/* v177: tapping any drawn part of a foe counts as hitting it, even where it hangs outside its bubble.
+   Only the painted shapes take taps; the empty box around the art still lets taps through to the bubbles under it. */
+.cr-foe svg *, .cr-foe .cr-hp { pointer-events: visiblePainted; }
+.cr-foe .cr-hp { pointer-events: auto; }

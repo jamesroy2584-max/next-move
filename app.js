@@ -1747,7 +1747,7 @@ function clkModesBind() {
   $$("#clk [data-cm]").forEach((b) => b.onclick = () => { clkMode(b.dataset.cm); save(); });
   const g = $("#bw-grid");
   g.addEventListener("pointerdown", (e) => { const b = e.target.closest(".bw-b"); if (b) { e.preventDefault(); bwPop(b); } });
-  g.addEventListener("pointerover", (e) => { if (e.buttons && e.pointerType !== "mouse" && S.clk.bwsw !== false) bwPop(e.target.closest(".bw-b")); }); // drag a finger across to pop a row
+  g.addEventListener("pointerover", (e) => { if (e.buttons && e.pointerType !== "mouse" && S.clk.bwsw !== false) { const b = e.target.closest(".bw-b"); if (b && b !== e.relatedTarget?.closest?.(".bw-b")) bwPop(b); } }); // drag a finger across to pop a row. Moving around inside one foe's art only counts once.
   g.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { const b = e.target.closest(".bw-b"); if (b) { e.preventDefault(); bwPop(b); } } });
   g.addEventListener("click", (e) => e.preventDefault());
   $("#bw-new").onclick = () => { $("#bw-say").textContent = ""; bwSheet(); };
@@ -3248,7 +3248,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 1, 2026 (176)";
+const APP_VER = "Dec 1, 2026 (177)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
