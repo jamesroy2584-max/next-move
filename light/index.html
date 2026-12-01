@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Night Light</title>
+<meta name="description" content="A flashlight that opens on red, with white and strobe one tap away.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:500 17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#lt{position:fixed;inset:0;background:#ff1a00;transition:opacity .15s linear}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.78) 26%);transition:opacity .2s}
+body.bare #ui,body.bare #hint{opacity:0;pointer-events:none}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.m{min-height:86px;border-radius:20px;border:3px solid rgba(255,255,255,.35);background:rgba(10,10,12,.86);color:#fff;font-family:inherit;font-size:1.3rem;font-weight:800;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.m i{width:22px;height:22px;border-radius:50%;display:block}
+.m[data-m=red] i{background:#ff1a00}.m[data-m=white] i{background:#fff}
+.m[data-m=strobe] i{background:repeating-conic-gradient(#fff 0 25%,#333 0 50%)}
+.m[aria-pressed=true]{border-color:#fff;background:#fff;color:#000}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:rgba(10,10,12,.86)}
+.row b{font-size:.95rem;min-width:88px;color:#ddd}
+input[type=range]{flex:1;height:34px;accent-color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer}
+.chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.warn{margin:0;padding:10px 14px;border-radius:14px;background:rgba(60,40,0,.9);border:1px solid #ffb547;font-size:.92rem}
+.tip{margin:0;text-align:center;font-size:.85rem;color:#ccc}
+.tip a{color:#fff}
+#sopt .chips{flex-wrap:nowrap;width:100%}#sopt .chips button{flex:1;padding:0 6px}
+[hidden]{display:none!important}
+#hint{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));padding:14px 16px;border-radius:18px;background:rgba(10,10,12,.92);border:1px solid rgba(255,255,255,.25);display:grid;gap:8px}
+#hint p{margin:0}
+#hint .x{justify-self:end;min-height:40px;padding:0 16px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:none;color:#fff;font-family:inherit;font-size:.95rem;font-weight:700}
+.tb{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:none;color:#fff;font-family:inherit;font-size:.95rem;font-weight:700}
+.tb[aria-pressed=true]{background:#fff;color:#000}
+@media (prefers-reduced-motion:reduce){#lt,#ui{transition:none}}
+</style>
+</head>
+<body>
+<div id="lt" role="button" tabindex="0" aria-label="Light. Tap to hide or show the buttons"></div>
+<div id="hint" hidden>
+  <p><b>Put this light on your home screen.</b></p>
+  <p id="hint-t"></p>
+  <button class="x" id="hint-x">Got it</button>
+</div>
+<div id="ui">
+  <div id="sb" hidden>
+    <p class="warn">Flashing light. Skip it if flashing bothers you or you've ever had a seizure from it. Never faster than 2.5 flashes a second.</p>
+  </div>
+  <div class="row" id="sopt" hidden>
+    <div class="chips" role="group" aria-label="Strobe speed">
+      <button data-sp="1">Slow</button><button data-sp="1.7">Medium</button><button data-sp="2.5">Fast</button><button data-sp="sos">SOS</button>
+    </div>
+  </div>
+  <div class="row" id="scol" hidden>
+    <b>Flash color</b><div class="chips" role="group" aria-label="Strobe color"><button data-sc="white">White</button><button data-sc="red">Red</button></div>
+  </div>
+  <div class="row"><b id="br-l">Brightness</b><input type="range" id="br" min="10" max="100" aria-label="Brightness"></div>
+  <div class="row" id="trow" hidden><b>Phone light</b><button class="tb" id="tb" aria-pressed="false">Use it for white</button></div>
+  <div class="modes" role="group" aria-label="Light">
+    <button class="m" data-m="red" aria-pressed="true"><i></i>Red</button>
+    <button class="m" data-m="white" aria-pressed="false"><i></i>White</button>
+    <button class="m" data-m="strobe" aria-pressed="false"><i></i>Strobe</button>
+  </div>
+  <p class="tip">Tap the light to hide the buttons. Screen stays on. <a href="../index.html">Next Move</a></p>
+</div>
+<script>
+(() => {
+"use strict";
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const KEY = "nm-light";
+let P = {}; try { P = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { P = {}; }
+P = Object.assign({ rb: 70, wb: 100, sp: 1.7, sc: "white", torch: false, hint: false }, P);
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const SOLO = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const L = $("#lt");
+let mode = "red", tm = 0, trk = null, tOn = null;   // always opens on red
+
+// ----- light -----
+const col = (c) => c === "white" ? "#ffffff" : "#ff1a00";
+const lvl = () => (mode === "white" || (mode === "strobe" && P.sc === "white") ? P.wb : P.rb) / 100;
+function paint(on) {
+  const c = mode === "strobe" ? P.sc : mode;
+  L.style.background = col(c);
+  L.style.opacity = on ? String(lvl()) : "0";
+  const want = !!(trk && P.torch && on && c === "white");
+  if (trk && want !== tOn) { tOn = want; trk.applyConstraints({ advanced: [{ torch: want }] }).catch(() => {}); }
+}
+function sos() {
+  const u = 220, s = [[1,1],[0,1],[1,1],[0,1],[1,1],[0,3],[1,3],[0,1],[1,3],[0,1],[1,3],[0,3],[1,1],[0,1],[1,1],[0,1],[1,1],[0,7]];
+  let i = 0; const t = () => { const [o, n] = s[i]; paint(!!o); i = (i + 1) % s.length; tm = setTimeout(t, n * u); }; t();
+}
+function run() {
+  clearTimeout(tm);
+  if (mode !== "strobe") return paint(true);
+  if (P.sp === "sos") return sos();
+  const per = 1000 / Math.min(2.5, +P.sp || 1.7);
+  const t = () => { paint(true); tm = setTimeout(() => { paint(false); tm = setTimeout(t, per - 120); }, 120); }; t();
+}
+
+// ----- controls -----
+const br = $("#br");
+function ui() {
+  $$(".m").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === mode));
+  const st = mode === "strobe";
+  $("#sb").hidden = !st || P.warned; $("#sopt").hidden = !st; $("#scol").hidden = !st;
+  $$("[data-sp]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sp) === String(P.sp)));
+  $$("[data-sc]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sc === P.sc));
+  const white = mode === "white" || (st && P.sc === "white");
+  br.value = white ? P.wb : P.rb; $("#br-l").textContent = white ? "White brightness" : "Red brightness";
+  $("#tb").setAttribute("aria-pressed", P.torch && !!trk); $("#tb").textContent = P.torch && trk ? "On for white" : "Use it for white";
+}
+$$(".m").forEach((b) => b.onclick = () => {
+  if (b.dataset.m === "strobe" && mode === "strobe") return;
+  if (mode === "strobe" && b.dataset.m !== "strobe") P.warned = true;   // saw the warning once; keep it quiet after
+  mode = b.dataset.m; keep(); ui(); run();
+});
+$$("[data-sp]").forEach((b) => b.onclick = () => { P.sp = b.dataset.sp === "sos" ? "sos" : +b.dataset.sp; keep(); ui(); run(); });
+$$("[data-sc]").forEach((b) => b.onclick = () => { P.sc = b.dataset.sc; keep(); ui(); run(); });
+br.oninput = () => { const white = mode === "white" || (mode === "strobe" && P.sc === "white"); if (white) P.wb = +br.value; else P.rb = +br.value; keep(); if (mode !== "strobe") paint(true); };
+const tog = () => document.body.classList.toggle("bare");
+L.onclick = tog; L.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } };
+
+// ----- real flashlight (most Android phones; iPhone web apps can't) -----
+async function torchStart() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
+    const t = s.getVideoTracks()[0], c = t.getCapabilities ? t.getCapabilities() : {};
+    if (!c.torch) { t.stop(); P.torch = false; keep(); $("#trow").innerHTML = "<b>Phone light</b><span>This browser won't share it. The screen light still works.</span>"; return; }
+    trk = t; tOn = null; P.torch = true; keep(); ui(); run();
+  } catch (e) { P.torch = false; keep(); ui(); }
+}
+function torchStop() { if (!trk) return; try { trk.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); trk.stop(); } catch (e) {} trk = null; tOn = null; }
+if (!IOS && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  $("#trow").hidden = false;
+  $("#tb").onclick = () => { if (P.torch && trk) { P.torch = false; keep(); torchStop(); ui(); } else torchStart(); };
+  if (P.torch) torchStart();
+}
+
+// ----- keep the screen on -----
+let wl = null;
+const wake = async () => { try { if (navigator.wakeLock) wl = await navigator.wakeLock.request("screen"); } catch (e) {} };
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { mode = "red"; ui(); run(); wake(); if (P.torch && !trk) torchStart(); }  // back on red every time it comes back
+  else { clearTimeout(tm); torchStop(); }
+});
+wake();
+
+// ----- home screen hint (only in the browser, once) -----
+if (!SOLO && !P.hint) {
+  $("#hint").hidden = false;
+  $("#hint-t").textContent = IOS ? "Tap the Share button in Safari, then Add to Home Screen. It gets its own red icon and opens straight to red light." : "Tap the ⋮ menu, then Add to Home screen or Install. It gets its own red icon and opens straight to red light.";
+  $("#hint-x").onclick = () => { P.hint = true; keep(); $("#hint").hidden = true; };
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).catch(() => {});
+ui(); run();
+})();
+</script>
+</body>
+</html>

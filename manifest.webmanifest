@@ -1,0 +1,29 @@
+{
+  "name": "Next Move",
+  "short_name": "Next Move",
+  "description": "A different kind of to-do list. It picks your next task based on your energy, time and where you are.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E0F11",
+  "theme_color": "#0E0F11",
+  "share_target": {
+    "action": "./share-in",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "title": "title", "text": "text", "url": "url", "files": [{ "name": "file", "accept": ["text/calendar", ".ics", "text/plain", ".txt", ".vcs"] }] }
+  },
+  "shortcuts": [
+    { "name": "Night light", "short_name": "Night light", "url": "./light/index.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Stim clicker", "short_name": "Clicker", "url": "./#click", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Bubble wrap", "url": "./#wrap", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Breathe", "url": "./#breathe", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Rock garden", "url": "./#garden", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Dates", "url": "./#dates", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

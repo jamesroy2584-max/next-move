@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if (/^#\/?(nightlight|redlight)$/i.test(location.hash)) location.replace("light/index.html");</script>
+<script>try { var nmT = (JSON.parse(localStorage.nextmove || "{}").theme) || "dark"; if (nmT === "light" || (nmT === "auto" && matchMedia("(prefers-color-scheme: light)").matches)) document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Next Move: a different kind of to-do list</title>
+<meta name="description" content="A to-do list that picks your next task for you, based on your energy, time and where you are. Reminders, repeating chores, field guides and emergency help. Free, no account, works offline.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jamesroy2584-max.github.io/next-move/">
+<meta property="og:site_name" content="Next Move">
+<meta property="og:title" content="Next Move: a different kind of to-do list">
+<meta property="og:description" content="It picks the one task you can actually do right now. Reminders, repeating chores, field guides and emergency help. Free, no account, works offline.">
+<meta property="og:image" content="https://jamesroy2584-max.github.io/next-move/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0E0F11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E0F11'/%3E%3Cpath d='M9 16h12m-5-6 6 6-6 6' stroke='%23FFB547' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Next Move">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <button class="nav-back" id="b-back" hidden aria-label="Go back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1C1E22"/><path d="M9 16h12m-5-6 6 6-6 6" stroke="#FFB547" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Next Move</span>
+  </div>
+  <button class="sos-btn" id="b-sos" aria-label="Emergency guides">SOS</button>
+  <nav class="tabs" aria-label="Sections">
+    <button data-view="brief" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12m-5-6 6 6-6 6"/></svg>Today</button>
+    <button data-view="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>List</button>
+    <button data-view="toys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/></svg>Toys</button>
+    <button data-view="fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>Exercise</button>
+    <button data-view="health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Health</button>
+    <button data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/></svg>Toolbox</button>
+  </nav>
+</header>
+
+<div id="preview-note" class="note" hidden>Preview mode: this browser blocks saving, so changes reset when you leave. The published link saves on your device.</div>
+
+<main id="main" tabindex="-1"></main>
+
+<!-- Task editor -->
+<dialog id="editor" class="sheet" aria-labelledby="ed-title">
+  <form method="dialog" id="ed-form">
+    <header class="sheet-h">
+      <h2 id="ed-title">New task</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+    </header>
+    <div class="sheet-b">
+      <label class="fld"><span>What is it?</span><input id="f-title" required maxlength="120" placeholder="Tap an idea below, or type" autocomplete="off"></label>
+      <div id="f-title-s"></div>
+      <div class="fld"><span>Category</span><div class="chips" id="f-cat" role="radiogroup" aria-label="Category"></div></div>
+      <div class="row2">
+        <div><label class="fld"><span>Due <em>(optional)</em></span><input id="f-due" type="date"></label>
+          <div id="f-due-s"></div></div>
+        <div><label class="fld"><span>Time of day <em>(optional)</em></span><input id="f-at" type="time" step="300"></label>
+          <div id="f-at-s"></div></div>
+      </div>
+      <div class="row2">
+        <label class="fld"><span>Repeats</span>
+          <select id="f-rep"><option value="0">Never</option><option value="1">Daily</option><option value="7">Weekly</option><option value="14">Every 2 weeks</option><option value="30">Monthly</option><option value="90">Every 3 months</option><option value="365">Yearly</option></select>
+        </label>
+      </div>
+      <div class="fld"><span>Where can you do it?</span><div class="seg" id="f-where" role="radiogroup" aria-label="Where"></div></div>
+      <div class="fld"><span>Best time of day?</span><div class="seg" id="f-tod" role="radiogroup" aria-label="Best time of day"></div></div>
+      <div class="fld"><span>How long will it take?</span><div class="seg" id="f-mins" role="radiogroup" aria-label="Minutes"></div></div>
+      <div class="row2">
+        <div class="fld"><span>How important?</span><div class="seg" id="f-imp" role="radiogroup" aria-label="Importance"></div></div>
+        <div class="fld"><span>Energy it takes</span><div class="seg" id="f-eff" role="radiogroup" aria-label="Energy needed"></div></div>
+      </div>
+      <label class="fld"><span>Steps or notes <em>(one per line)</em></span><textarea id="f-notes" rows="3" placeholder="Optional. Tap suggestions below to build steps."></textarea></label>
+      <div id="f-notes-s"></div>
+      <p class="hist muted sm" id="f-hist" hidden></p>
+      <p class="f-guide" id="f-guide" hidden></p>
+      <div class="fld">
+        <span>Reference photo <em>(optional)</em></span>
+        <div id="f-photo" class="photo-slot"></div>
+        <div class="photo-actions">
+          <label class="btn ghost sm"><input type="file" accept="image/*" id="f-file" hidden><span id="f-file-lbl">Add photo</span></label>
+          <button type="button" class="btn ghost sm" id="f-mark" hidden>Mark up photo</button>
+          <button type="button" class="btn ghost sm danger" id="f-unphoto" hidden>Remove photo</button>
+        </div>
+      </div>
+    </div>
+    <footer class="sheet-f">
+      <button type="button" class="btn ghost danger" id="f-del" hidden>Delete</button>
+      <span class="grow"></span>
+      <button type="button" class="btn ghost" id="f-remind">Reminder</button>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="f-save">Save</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Calendar reminder -->
+<dialog id="remind" class="sheet" aria-labelledby="rm-h">
+  <form method="dialog" id="rm-form">
+    <header class="sheet-h"><h2 id="rm-h">Add a reminder</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b">
+      <p class="rm-task" id="rm-task"></p>
+      <div class="fld"><span>Which day?</span><div class="chips" id="rm-day" role="radiogroup" aria-label="Day"></div></div>
+      <label class="fld" id="rm-date-w" hidden><span>Pick a date</span><input type="date" id="rm-date"></label>
+      <div class="fld"><span>What time?</span><div class="chips" id="rm-time" role="radiogroup" aria-label="Time"></div></div>
+      <label class="fld" id="rm-clock-w" hidden><span>Pick a time</span><input type="time" id="rm-clock" value="09:00"></label>
+      <p class="muted sm" id="rm-when"></p>
+      <details class="sent"><summary>See what goes in the calendar</summary><pre id="rm-prev"></pre></details>
+      <p class="muted fine">Opens your calendar app with everything filled in. Tap Save there. Your calendar's alert does the reminding, even when Next Move is closed.</p>
+    </div>
+    <footer class="sheet-f rm-f">
+      <a class="btn primary" id="rm-android" href="#" hidden>Open my calendar</a>
+      <a class="btn ghost" id="rm-ics" href="#" download="reminder.ics">Calendar file (.ics)</a>
+      <a class="btn ghost" id="rm-google" href="#" target="_blank" rel="noopener">Google Calendar</a>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Add from calendar -->
+<dialog id="cal" class="sheet" aria-labelledby="cal-h">
+  <form method="dialog" id="cal-form">
+    <header class="sheet-h"><h2 id="cal-h">Add from your calendar</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b" id="cal-b">
+      <div id="cal-start">
+        <label class="fld"><span>Paste an event</span><textarea id="cal-text" rows="4" placeholder="Copy the event from any calendar app and paste it here. Title, date and time get picked out for you."></textarea></label>
+        <div class="cta-row"><button type="button" class="btn primary" id="cal-paste-go">Make it a task</button><button type="button" class="btn ghost" id="cal-clip" hidden>Paste from clipboard</button></div>
+        <div class="cal-or"><span>or</span></div>
+        <div class="fld"><span>Calendar file (.ics)</span>
+          <p class="muted sm">Event invites, exported calendars and downloaded events. You pick which ones to add.</p>
+          <label class="btn ghost cal-file"><input type="file" id="cal-file" accept=".ics,text/calendar,.ical,.ifb,.vcs" hidden>Choose a calendar file</label>
+        </div>
+        <p class="muted fine">Tip: in your calendar app, open an event and tap Share, then pick Next Move. Nothing leaves your phone.</p>
+      </div>
+      <div id="cal-pick" hidden>
+        <p class="muted sm" id="cal-pick-h"></p>
+        <div class="cal-all"><button type="button" class="btn ghost sm" id="cal-all">Select all</button><button type="button" class="btn ghost sm" id="cal-none">Select none</button></div>
+        <ul class="cal-list" id="cal-list"></ul>
+      </div>
+    </div>
+    <footer class="sheet-f" id="cal-f" hidden>
+      <button type="button" class="btn ghost" id="cal-back">Back</button>
+      <button type="button" class="btn primary" id="cal-add">Add</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Photo markup -->
+<dialog id="marker" class="full" aria-label="Mark up photo">
+  <div class="mk-bar">
+    <div class="mk-tools" role="radiogroup" aria-label="Markup tool">
+      <button data-tool="arrow" aria-pressed="true" title="Arrow: drag from tail to tip"><svg viewBox="0 0 24 24"><path d="M5 19 19 5m0 0h-8m8 0v8"/></svg><span>Arrow</span></button>
+      <button data-tool="circle" title="Circle: drag across the thing"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="7"/></svg><span>Circle</span></button>
+      <button data-tool="box" title="Box: drag corner to corner"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span>Box</span></button>
+      <button data-tool="num" title="Step number: tap to place"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M11 9l2-1v8"/></svg><span>Step #</span></button>
+      <button data-tool="text" title="Label: type, then tap to place"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span>Label</span></button>
+    </div>
+    <div class="mk-colors" role="radiogroup" aria-label="Color">
+      <button data-color="#FFB547" aria-pressed="true" aria-label="Amber" style="--c:#FFB547"></button>
+      <button data-color="#FF4D4D" aria-label="Red" style="--c:#FF4D4D"></button>
+      <button data-color="#FFFFFF" aria-label="White" style="--c:#FFFFFF"></button>
+      <button data-color="#4DD8FF" aria-label="Blue" style="--c:#4DD8FF"></button>
+    </div>
+    <input id="mk-text" class="mk-text" maxlength="40" placeholder="Label text, then tap photo" hidden>
+    <span class="grow"></span>
+    <button class="btn ghost sm" id="mk-undo">Undo</button>
+    <button class="btn ghost sm" id="mk-clear">Clear</button>
+    <button class="btn primary sm" id="mk-done">Done</button>
+  </div>
+  <p class="mk-hint" id="mk-hint">Drag from where the arrow starts to what it points at.</p>
+  <div class="mk-stage"><div class="anno" id="mk-anno"></div></div>
+</dialog>
+
+<!-- Focus timer -->
+<dialog id="focus" class="full focus" aria-labelledby="fo-title">
+  <div class="fo-wrap">
+    <p class="eyebrow">Doing it</p>
+    <h2 id="fo-title"></h2>
+    <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="r-bg"/><circle cx="60" cy="60" r="52" class="r-fg" id="fo-ring"/></svg><div class="fo-time" id="fo-time" role="timer" aria-live="off">0:00</div></div>
+    <p class="muted" id="fo-sub"></p>
+    <div class="fo-btns">
+      <button class="btn ghost" id="fo-pause">Pause</button>
+      <button class="btn primary" id="fo-done">Done</button>
+      <button class="btn ghost" id="fo-stop">Stop for now</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Photo viewer -->
+<dialog id="stepper" class="full stepper" aria-labelledby="st-title">
+  <div class="st-top">
+    <button class="btn ghost sm" id="st-close">Close</button>
+    <p class="st-count" id="st-count" aria-live="polite"></p>
+    <button class="btn ghost sm st-say" id="st-say" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>Read aloud</span></button>
+  </div>
+  <div class="st-bar" aria-hidden="true"><span id="st-fill"></span></div>
+  <div class="st-body" id="st-body"></div>
+  <div class="st-nav"><button class="btn ghost lg" id="st-prev">Back</button><button class="btn primary lg" id="st-next">Next</button></div>
+</dialog>
+<dialog id="soc" class="full stepper soc" aria-labelledby="soc-title">
+  <div class="st-top">
+    <button class="btn ghost sm" id="soc-close">Close</button>
+    <p class="st-count" id="soc-count" aria-live="polite"></p>
+    <button class="btn ghost sm st-say" id="soc-say" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>Read aloud</span></button>
+  </div>
+  <div class="st-bar" aria-hidden="true"><span id="soc-fill"></span></div>
+  <div class="st-body" id="soc-body"></div>
+  <div class="st-nav"><button class="btn ghost lg" id="soc-prev">Back</button><button class="btn primary lg" id="soc-next">Next</button></div>
+</dialog>
+<dialog id="viewer" class="full viewer" aria-label="Reference photo">
+  <button class="icon-btn vw-x" data-close aria-label="Close">&times;</button>
+  <div class="vw-stage" id="vw-stage"></div>
+</dialog>
+
+<!-- Confirm -->
+<!-- Dates: add/edit a personal date -->
+<dialog id="dt-ed" class="sheet" aria-labelledby="dt-h">
+  <form method="dialog" id="dt-form">
+    <header class="sheet-h"><h2 id="dt-h">Add a date</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b">
+      <label class="fld"><span>What is it?</span><input id="dt-name" maxlength="80" placeholder="Mom's birthday, Dentist, Beach trip" autocomplete="off"></label>
+      <label class="fld"><span>When?</span><input type="date" id="dt-date"></label>
+      <div class="fld"><span>Kind</span><div class="chips" id="dt-kind" role="radiogroup" aria-label="Kind"></div></div>
+      <label class="dt-ck"><input type="checkbox" id="dt-yearly"> Every year</label>
+      <div class="fld"><span>Prep reminders</span><div class="chips" id="dt-prep" aria-label="Prep reminders"></div></div>
+      <label class="fld"><span>Note (optional)</span><input id="dt-note" maxlength="120" placeholder="Likes dark chocolate. Hates surprises."></label>
+      <p class="muted fine">For birthdays, put the real birth year and it'll show the age they're turning. Don't know it? Use this year.</p>
+    </div>
+    <footer class="sheet-f"><button type="button" class="btn ghost" id="dt-del" hidden>Delete</button><button class="btn primary" type="submit">Save</button></footer>
+  </form>
+</dialog>
+<!-- Daily routines: one entry -->
+<dialog id="rt-ed" class="sheet" aria-labelledby="rte-h">
+  <form method="dialog" id="rte-form">
+    <header class="sheet-h"><h2 id="rte-h">Routine</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b" id="rte-b"></div>
+    <footer class="sheet-f" id="rte-f"></footer>
+  </form>
+</dialog>
+<!-- Daily routines: calendar, one at a time -->
+<dialog id="rt-cal" class="sheet" aria-labelledby="rtc-h">
+  <div>
+    <header class="sheet-h"><h2 id="rtc-h">Put routines on your calendar</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b" id="rtc-b"></div>
+  </div>
+</dialog>
+<!-- Money: edit item -->
+<dialog id="bd-ed" class="sheet" aria-labelledby="bd-h">
+  <form method="dialog" id="bd-form">
+    <header class="sheet-h"><h2 id="bd-h">Add</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b" id="bd-b"></div>
+    <footer class="sheet-f"><button type="button" class="btn ghost" id="bd-del" hidden>Delete</button><button class="btn primary" type="submit">Save</button></footer>
+  </form>
+</dialog>
+<!-- Money: update balances -->
+<dialog id="bd-balx" class="sheet" aria-labelledby="bdb-h">
+  <form method="dialog" id="bdb-form">
+    <header class="sheet-h"><h2 id="bdb-h">Update balance</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b" id="bdb-b"></div>
+    <footer class="sheet-f"><button class="btn primary" type="submit">Save</button></footer>
+  </form>
+</dialog>
+<!-- Money: log spending -->
+<dialog id="bd-sp" class="sheet" aria-labelledby="bds-h">
+  <form method="dialog" id="bds-form">
+    <header class="sheet-h"><h2 id="bds-h">Log spending</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b">
+      <label class="fld"><span>How much?</span><input id="bds-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+      <div class="fld"><span>From</span><div class="chips" id="bds-pots" role="radiogroup" aria-label="From"></div></div>
+      <label class="fld"><span>What for? (optional)</span><input id="bds-what" maxlength="60" autocomplete="off" placeholder="Coffee, Gas, Sonic run"></label>
+      <label class="dt-ck" id="bds-take-l"><input type="checkbox" id="bds-take" checked> Take it out of my balance now</label>
+    </div>
+    <footer class="sheet-f"><button class="btn primary" type="submit">Log it</button></footer>
+  </form>
+</dialog>
+<!-- Dates: choose holidays -->
+<dialog id="dt-pk" class="sheet" aria-labelledby="dtp-h">
+  <form method="dialog">
+    <header class="sheet-h"><h2 id="dtp-h">Choose holidays</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b" id="dtp-b"></div>
+    <footer class="sheet-f"><button class="btn primary">Done</button></footer>
+  </form>
+</dialog>
+
+<!-- Stim clicker -->
+<dialog id="clk" class="full clk" aria-label="Stim clicker">
+  <div class="clk-top"><button class="btn ghost sm" id="clk-close">Close</button><p class="clk-today"><b id="clk-n">0</b><span>today</span></p><button class="btn ghost sm" id="clk-more" aria-expanded="false" aria-controls="clk-panel">Stats &amp; feel</button></div>
+  <div class="chips clk-modes" role="radiogroup" aria-label="Stim toy"><button type="button" role="radio" data-cm="click">Clicker</button><button type="button" role="radio" data-cm="wrap">Bubble wrap</button><button type="button" role="radio" data-cm="spin">Spinner</button><button type="button" role="radio" data-cm="game">Tap game</button><button type="button" role="radio" data-cm="breathe">Breathe</button><button type="button" role="radio" data-cm="focus">Focus</button><button type="button" role="radio" data-cm="garden">Rock garden</button></div>
+  <div class="bwg-top ts-top" id="ts-top"><button type="button" class="btn ghost bwg-big" data-go-toys aria-label="Back to all fidget toys"><span aria-hidden="true">&larr;</span> Toys</button><h2 class="bwg-ttl" id="ts-ttl" tabindex="-1">Clicker</h2><button type="button" class="btn ghost bwg-big" id="ts-help" aria-label="How to use">?</button></div>
+  <div class="ts-hud" id="ts-hud"></div>
+  <div class="bw-stage" id="bw-stage" hidden>
+    <div class="bwg-top"><button type="button" class="btn ghost bwg-big" data-go-toys aria-label="Back to all fidget toys"><span aria-hidden="true">&larr;</span> Toys</button><h2 class="bwg-ttl" id="bwg-ttl" tabindex="-1">Bubble wrap</h2><button type="button" class="btn ghost bwg-big" id="bwg-help" aria-label="How to play">?</button></div>
+    <div class="cr-hud" id="cr-hud"></div>
+    <div class="bwg-play" id="bwg-play"><div class="bwg-frame" id="bwg-frame"><div class="bw" id="bw-grid" aria-label="Bubble wrap sheet"></div><p class="bwg-cap"><span class="muted sm" id="bw-left"></span></p></div><section class="cr-ev" id="cr-ev" hidden aria-live="polite" aria-label="Stairwell story"></section></div>
+    <div class="bwg-msg"><div class="cr-warn" id="cr-warn" role="status" aria-live="polite" hidden></div><p class="bw-say" id="bw-say" aria-live="polite"></p></div>
+    <div class="bwg-bar" id="bwg-bar"><button class="btn ghost bwg-big" id="bw-auto" aria-pressed="false">Auto-pop: Off</button><span class="bwg-slot" id="bwg-slot"></span><button type="button" class="btn primary bwg-big" id="bwg-menu" aria-expanded="false" aria-controls="bwg-sheet">Menu</button></div>
+    <div class="bwg-sheet" id="bwg-sheet" hidden role="dialog" aria-label="Bubble menu">
+      <div class="bwg-sh-top"><button type="button" class="btn ghost bwg-big" id="bwg-up" hidden><span aria-hidden="true">&larr;</span> Menu</button><h2 class="bwg-sh-t" id="bwg-sh-t">Menu</h2><button class="btn primary bwg-big cr-back" id="cr-back" type="button">Back to game</button></div>
+      <div class="bwg-sh-body" id="bwg-body">
+        <div class="bwg-tiles" id="bwg-tiles">
+          <p class="bwg-h" id="bwg-crh">Bubble Crawl</p><div class="bwg-grp" id="bwg-crawl"></div>
+          <p class="bwg-h">Sheet</p>
+          <div class="bwg-grp"><button class="btn ghost bwg-tile" id="bw-gob" aria-expanded="false" aria-controls="bw-log">Goblins found: 0</button><button class="btn ghost bwg-tile" id="bw-calb" aria-controls="bw-cal">Events calendar</button><button class="btn ghost bwg-tile" id="bw-musb" aria-controls="bw-mus">Music</button><button class="btn ghost bwg-tile" id="bw-sndb" aria-expanded="false" aria-controls="bw-snd">Pop sound</button><button class="btn ghost bwg-tile" id="bw-new">New sheet</button><button class="btn ghost bwg-tile" id="bwg-swipe" aria-pressed="true">Swipe to pop: On</button><button class="btn ghost bwg-tile" id="bwg-size">Bubble size: Normal</button><button class="btn ghost bwg-tile" id="bwg-help2">How to play</button></div>
+          <p class="bwg-h">Other toys</p>
+          <div class="bwg-grp" id="bwg-toys"></div>
+        </div>
+        <section class="clk-panel" id="bw-log" hidden></section><section class="clk-panel" id="bw-cal" hidden aria-label="Events calendar"></section><section class="clk-panel" id="bw-mus" hidden aria-label="Music"></section><section class="clk-panel" id="bw-snd" hidden aria-label="Pop sound"></section><section class="clk-panel cr-panel" id="cr-bty" hidden aria-label="Bounty board"></section><section class="clk-panel cr-panel" id="cr-bag" hidden aria-label="Bag"></section><section class="clk-panel cr-panel" id="cr-shop" hidden aria-label="Shop"></section><section class="clk-panel cr-panel" id="cr-ach" hidden aria-label="Achievements"></section><section class="clk-panel cr-panel" id="cr-pr" hidden aria-label="New dungeon"></section><section class="clk-panel" id="bwg-how" hidden aria-label="How to play"></section>
+      </div>
+    </div>
+  </div>
+  <div class="tg-stage" id="tg-stage" hidden>
+    <div class="tg-bar"><span class="tg-stat"><b id="tg-score">0</b><span>score</span></span><span class="tg-stat"><b id="tg-time">30</b><span id="tg-tl">seconds</span></span><span class="tg-stat"><b id="tg-best">0</b><span>best</span></span></div>
+    <div class="tg-field" id="tg-field"><button type="button" class="tg-dot" id="tg-dot" aria-label="Target" hidden></button><div class="tg-msg" id="tg-msg"></div></div>
+    <div class="tg-foot"><div class="chips" role="radiogroup" aria-label="Round"><button type="button" role="radio" data-tgm="30">30 seconds</button><button type="button" role="radio" data-tgm="0">No timer</button></div><div id="tg-snd-o"><p class="bwg-h ts-sh">Hit sound</p><div class="chips" id="tg-snd" role="radiogroup" aria-label="Hit sound"></div></div><button class="btn primary" id="tg-go">Start</button></div>
+  </div>
+  <div class="clk-stage" id="clk-stage"><button class="clk-btn" id="clk-btn" aria-label="Click"><span class="clk-cap"></span></button><div class="clk-tools"><button class="btn ghost sm clk-look" id="clk-look" aria-expanded="false" aria-controls="clk-skins">Look</button><button class="btn ghost sm clk-look" id="clk-sb" aria-expanded="false" aria-controls="clk-board">Sound</button></div><p class="clk-now" id="clk-now" aria-live="polite"></p></div>
+  <section class="clk-panel" id="clk-skins" hidden aria-label="Button look"></section>
+  <section class="clk-panel" id="clk-board" hidden aria-label="Soundboard"></section>
+  <section class="clk-panel" id="clk-panel" hidden>
+    <div id="clk-stats"></div>
+    <div class="fld"><span>Sound</span><div class="chips" id="clk-snd" role="radiogroup" aria-label="Sound"></div></div>
+    <label class="fld"><span>Volume</span><input type="range" id="clk-vol" min="0" max="100" step="5"></label>
+    <label class="dt-ck"><input type="checkbox" id="clk-buzz"> Vibrate on each click (Android; iPhone on iOS 18 and up)</label>
+    <div class="fld"><span>Links</span><div class="cta-row"><button class="btn ghost sm" id="clk-link">Copy link to this toy</button><a class="btn ghost sm" href="#toys" data-go-toys>All toys</a></div></div>
+  </section>
+  <div class="bwg-bar ts-bar" id="ts-bar"><span class="ts-slot" id="ts-slot"></span><button type="button" class="btn primary bwg-big" id="ts-menu" aria-expanded="false" aria-controls="ts-sheet">Menu</button></div>
+  <div class="bwg-sheet ts-sheet" id="ts-sheet" hidden role="dialog" aria-label="Toy menu">
+    <div class="bwg-sh-top"><button type="button" class="btn ghost bwg-big" id="ts-up" hidden><span aria-hidden="true">&larr;</span> Menu</button><h2 class="bwg-sh-t" id="ts-sh-t">Menu</h2><button type="button" class="btn primary bwg-big" id="ts-back">Back to toy</button></div>
+    <div class="bwg-sh-body" id="ts-body">
+      <div class="bwg-tiles" id="ts-tiles">
+        <p class="bwg-h" id="ts-this">This toy</p><div class="bwg-grp" id="ts-x"></div><div class="ts-set" id="ts-set"></div>
+        <p class="bwg-h" id="ts-snd-h">Sound</p><div id="ts-snd"></div>
+        <p class="bwg-h">Other toys</p><div class="bwg-grp" id="ts-toys"></div>
+      </div>
+      <section class="clk-panel" id="ts-how" hidden></section>
+    </div>
+  </div>
+</dialog>
+
+<!-- Share a curated set of guides -->
+<dialog id="gs-ed" class="sheet" aria-labelledby="gs-h">
+  <form method="dialog" onsubmit="return false">
+    <header class="sheet-h"><h2 id="gs-h">Share guides</h2><button type="button" class="icon-btn" data-close aria-label="Close">&times;</button></header>
+    <div class="sheet-b">
+      <label class="fld"><span>Name it (optional)</span><input id="gs-name" maxlength="60" placeholder="Halloween for MS folks" autocomplete="off"></label>
+      <label class="fld"><span>A note for them (optional)</span><textarea id="gs-note" maxlength="200" rows="2" placeholder="Start with the cane one."></textarea></label>
+      <details class="sent"><summary>What's in it</summary><pre id="gs-list"></pre></details>
+      <p class="muted fine">The link only carries the guide list, the name, and the note. Nothing from your tasks, dates, or clicker goes with it.</p>
+    </div>
+    <footer class="sheet-f"><button type="button" class="btn ghost" id="gs-del" hidden>Delete</button><button type="button" class="btn ghost" id="gs-save">Just save it</button><button type="button" class="btn primary" id="gs-share">Share link</button></footer>
+  </form>
+</dialog>
+
+<dialog id="confirm" class="mini" aria-labelledby="cf-msg">
+  <p id="cf-msg"></p>
+  <div class="cf-b"><button class="btn ghost" id="cf-no">Cancel</button><button class="btn primary danger-fill" id="cf-yes">Yes</button></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="store.js"></script>
+<script src="ideas.js"></script>
+<script src="guides.js"></script>
+<script src="guides2.js"></script>
+<script src="guides3.js"></script>
+<script src="guides4.js"></script>
+<script src="guides5.js"></script>
+<script src="guides6.js"></script>
+<script src="guides7.js"></script>
+<script src="guides8.js"></script>
+<script src="guides9.js"></script>
+<script src="guides10.js"></script>
+<script src="guides11.js"></script>
+<script src="guides12.js"></script>
+<script src="guides13.js"></script>
+<script src="guides14.js"></script>
+<script src="guides15.js"></script>
+<script src="guides16.js"></script>
+<script src="guides17.js"></script>
+<script src="guides18.js"></script>
+<script src="guides19.js"></script>
+<script src="guides20.js"></script>
+<script src="guides21.js"></script>
+<script src="guides22.js"></script>
+<script src="guides23.js"></script>
+<script src="dates.js"></script>
+<script src="budget.js"></script>
+<script src="fig.js"></script>
+<script src="goblins.js"></script>
+<script src="visitors.js"></script>
+<script src="wing.js"></script>
+<script src="wings2.js"></script>
+<script src="wings3.js"></script>
+<script src="crawl-ev.js"></script>
+<script src="crawl-pk.js"></script>
+<script src="crawl.js"></script>
+<script src="sfx.js"></script>
+<script src="music.js"></script>
+<script src="chip.js"></script>
+<script src="musicbox.js"></script>
+<script src="spinners.js"></script>
+<script src="toys2.js"></script>
+<script src="pain.js"></script>
+<script src="painfind.js"></script>
+<script src="sickfind.js"></script>
+<script src="trackers.js"></script>
+<script src="fit.js"></script>
+<script src="health.js"></script>
+<script src="care.js"></script>
+<script src="coach.js"></script>
+<script src="kit.js"></script>
+<script src="routines.js"></script>
+<script src="share.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

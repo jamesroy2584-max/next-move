@@ -1,0 +1,180 @@
+/* Health: check-in history, simple patterns, a doctor-visit summary, and opt-in heat warnings. */
+window.NMHealth = function (H) {
+"use strict";
+const { $, $$, esc, isoOff, save, render, toast } = H;
+const today = () => isoOff(0);
+const S = () => H.S();
+const hx = () => (S().hx ||= []);
+const HX_MAX = 800; // about a year of 2 check-ins a day
+const BODYW = ["", "OK", "Some symptoms", "Bad day"], FUELW = ["", "Low", "Some", "Good"], SLEEPW = ["", "Bad", "OK", "Good"];
+const HEADW = { overwhelmed: "overwhelmed", cantstart: "can't get started", anxious: "anxious", bored: "bored", lonely: "lonely", scattered: "scattered", hungry: "hungry", sleepy: "sleepy", sad: "sad", angry: "angry", fine: "fine" };
+const SYM = /numb|tingl|vision|blur|double|dizz|vertigo|fall|fell|trip|spasm|stiff|weak|bladder|bowel|heat|fatigue|tired|pain|burn|balance|walk|speech|swallow|headache|migraine|memory|fog|tremor|flare|relapse|infusion|med|dose|side effect/i;
+
+// ---- logging ----
+function log(sr) {
+  const w = wxToday();
+  const e = { d: today(), at: sr.at || Date.now(), time: sr.time, fuel: sr.fuel, loc: sr.loc, body: sr.body, head: sr.head || [], ...(sr.pain != null ? { pain: sr.pain } : {}), ...(sr.sleep ? { sleep: sr.sleep } : {}), ...(sr.sym && sr.sym.length ? { sym: sr.sym.slice(0, 6) } : {}), ...(sr.note ? { note: String(sr.note).slice(0, 200) } : {}), ...(w ? { feels: w.max } : {}) };
+  const L = hx(); L.push(e); if (L.length > HX_MAX) L.splice(0, L.length - HX_MAX); save();
+}
+// One row per day: worst body, lowest energy, highest pain, worst sleep
+function days(from) {
+  const by = {};
+  for (const e of hx()) { if (from && e.d < from) continue; const x = (by[e.d] ||= { d: e.d, n: 0, head: new Set(), notes: [] }); x.n++;
+    if (e.body) x.body = Math.max(x.body || 0, e.body); if (e.fuel) x.fuel = Math.min(x.fuel || 9, e.fuel); if (e.pain != null) x.pain = Math.max(x.pain ?? -1, e.pain);
+    if (e.sleep) x.sleep = Math.min(x.sleep || 9, e.sleep); if (e.feels != null) x.feels = Math.max(x.feels ?? -99, e.feels); (e.head || []).forEach((h) => x.head.add(h)); if (e.note) x.notes.push(e.note); }
+  for (const e of (H.painDays?.(from) || [])) { const x = (by[e.d] ||= { d: e.d, n: 0, head: new Set(), notes: [] }); x.pain = Math.max(x.pain ?? -1, e.p); }
+  // Quick-log sleep ratings (1-5) fold into the same bad/OK/good scale: 1-2 bad, 3 OK, 4-5 good. Worst of the day wins.
+  for (const e of (S().trk?.log || [])) { if (e.k !== "sleep" || e.v == null || (from && e.d < from)) continue; const x = (by[e.d] ||= { d: e.d, n: 0, head: new Set(), notes: [] });
+    x.sleep = Math.min(x.sleep || 9, e.v <= 2 ? 1 : e.v === 3 ? 2 : 3); x.s5 = Math.min(x.s5 || 9, e.v); }
+  return Object.values(by).sort((a, b) => a.d < b.d ? -1 : 1);
+}
+const fitDays = () => new Set([...(S().fit?.log || []).map((l) => l.d), ...(S().fit?.prog?.hist || []).map((h) => h.d)]);
+
+// ---- patterns: honest and simple, only with enough data ----
+// early (v157): 2+ of each instead of 3+, but a bigger gap (25 points / 2 pain points), and direction-only wording, no numbers
+function patterns(D, early) {
+  const out = [], pct = (a) => Math.round(100 * a.filter((x) => x.body === 3).length / a.length);
+  const N = early ? 2 : 3, G = early ? 25 : 15, GP = early ? 2 : 1, ok = (A, B) => A.length >= N && B.length >= N;
+  const mo = (a, b) => a > b ? "more" : "less";
+  const cmp = (lbl, A, B, aw, bw, ew) => { if (!ok(A, B)) return; const a = pct(A), b = pct(B); if (Math.abs(a - b) < G) return; out.push(early ? `Bad body days have come up ${mo(a, b)} often ${ew}, so far.` : `${lbl}: bad body days ${a}% of the time ${aw}, ${b}% ${bw}.`); };
+  const prevSleep = (d) => d.sleep; // sleep is asked about last night, so same-day row
+  const withB = D.filter((d) => d.body);
+  cmp("Sleep", withB.filter((d) => prevSleep(d) === 1), withB.filter((d) => prevSleep(d) >= 2), "after bad sleep", "after OK or good sleep", "after a bad night's sleep");
+  cmp("Heat", withB.filter((d) => d.feels >= 90), withB.filter((d) => d.feels != null && d.feels < 90), "when it felt 90°F or hotter", "on cooler days", "on days that felt 90°F or hotter");
+  const F = fitDays(), next = (d) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + 1); return x.toLocaleDateString("en-CA"); };
+  const byD = Object.fromEntries(D.map((d) => [d.d, d])), after = (act) => D.filter((d) => byD[next(d.d)]?.fuel && F.has(d.d) === act).map((d) => byD[next(d.d)]);
+  const A = after(true), B = after(false);
+  if (ok(A, B)) { const lo = (a) => Math.round(100 * a.filter((x) => x.fuel === 1).length / a.length), a = lo(A), b = lo(B); if (Math.abs(a - b) >= G) out.push(early ? `Low energy the next day has come up ${mo(a, b)} often after days you moved, so far.` : `Exercise: low energy the next day ${a}% of the time after you moved, ${b}% after you didn't.`); }
+  // v157: pain on days you moved vs days you didn't (same day)
+  const wp = D.filter((d) => d.pain != null), PM = wp.filter((d) => F.has(d.d)), PN = wp.filter((d) => !F.has(d.d));
+  if (ok(PM, PN)) { const av = (a) => a.reduce((s, x) => s + x.pain, 0) / a.length, a = av(PM), b = av(PN); if (Math.abs(a - b) >= GP) out.push(early ? `Pain has run ${a < b ? "lower" : "higher"} on days you moved, so far.` : `Pain: averaged ${a.toFixed(1)} on days you moved, ${b.toFixed(1)} on days you didn't.`); }
+  return out;
+}
+
+// ---- doctor summary text ----
+function summary(sinceDays) {
+  const from = isoOff(-sinceDays + 1), D = days(from), n = D.length, E = hx().filter((e) => e.d >= from);
+  const f = S().fit || {}, F = fitDays(), act = [...F].filter((d) => d >= from).length;
+  const cnt = (k, v) => D.filter((d) => d[k] === v).length;
+  const P = D.filter((d) => d.pain != null).map((d) => d.pain);
+  const heads = {}; E.forEach((e) => (e.head || []).forEach((h) => { if (h !== "fine") heads[h] = (heads[h] || 0) + 1; }));
+  const topH = Object.entries(heads).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([h, c]) => `${HEADW[h] || h} (${c})`);
+  const notes = E.filter((e) => e.note && SYM.test(e.note)).slice(-12).map((e) => `- ${e.d}: ${e.note}`);
+  const C = (f.checks || []).filter((c) => c.d >= from), c0 = (f.checks || []).filter((c) => c.d < from).pop() || C[0], c1 = C[C.length - 1];
+  const chk = (c) => !c ? "" : [c.a.legs ? (c.a.legs.cant ? "needs help to stand" : `${c.a.legs.n} chair stands in 30 sec${c.a.legs.hands ? " (used hands)" : ""}`) : "", c.a.bal != null ? ["can't stand unsupported", "balance: feet side by side", "balance: half step", "balance: heel to toe", "balance: one foot"][c.a.bal] : "", c.a.end != null ? `seated march ${c.a.end >= 120 ? "2 min" : c.a.end + " sec"}` : ""].filter(Boolean).join(", ");
+  const L = [
+    `Symptom summary, ${fmt(from)} to ${fmt(today())} (${sinceDays} days)`,
+    `Self-reported in the Next Move app. ${E.length} check-ins on ${n} days.`,
+    "",
+    `Body (days): ${cnt("body", 3)} bad, ${cnt("body", 2)} with some pain or symptoms, ${cnt("body", 1)} OK.`,
+    P.length ? `Pain (0-10, worst of the day): average ${(P.reduce((s, x) => s + x, 0) / P.length).toFixed(1)}, highest ${Math.max(...P)}, on ${P.length} days rated.` : "",
+    ...(H.painLines?.(from) || []),
+    `Energy: low on ${cnt("fuel", 1)} days, some on ${cnt("fuel", 2)}, good on ${cnt("fuel", 3)}.`,
+    D.some((d) => d.sleep) ? `Sleep: bad ${cnt("sleep", 1)} nights, OK ${cnt("sleep", 2)}, good ${cnt("sleep", 3)}${D.some((d) => d.s5) ? " (check-ins plus quick-log 1-5 ratings: 1-2 bad, 3 OK, 4-5 good)" : ""}.` : "",
+    topH.length ? `Most common feelings: ${topH.join(", ")}.` : "",
+    `Exercise: active on ${act} of ${sinceDays} days.${f.prog ? ` Starter plan: ${f.prog.track === "sstr" ? "seated strength" : f.prog.track === "seat" ? "seated gentle" : f.prog.track === "bal" ? "balance" : f.prog.track === "stand" ? "standing strength" : f.prog.track === "yoga" ? "stretch and yoga" : "kettlebell"}, ${f.prog.hist?.length || 0} sessions logged.` : ""}`,
+    c1 ? `Fitness check: ${c0 && c0 !== c1 ? `${fmt(c0.d)}: ${chk(c0)}. Latest ${fmt(c1.d)}: ${chk(c1)}.` : `${fmt(c1.d)}: ${chk(c1)}.`}` : "",
+    ...(H.trkLines?.(from) || []),
+    ...(patterns(D).length ? ["", "Patterns (from my own check-ins, not proof):", ...patterns(D).map((p) => "- " + p)] : []),
+    ...(notes.length ? ["", "Notes I wrote that mention symptoms:", ...notes] : []),
+    ...((S().hxQ || "").trim() ? ["", "Questions for this visit:", ...S().hxQ.trim().split(/\n+/).map((q) => "- " + q.trim())] : []),
+  ];
+  return L.filter((x, i) => x !== "" || (L[i - 1] !== "" && i)).join("\n").replace(/\n{3,}/g, "\n\n");
+}
+const fmt = (d) => new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+// ---- heat (opt-in, Open-Meteo) ----
+const wx = () => S().wx || null; // {on, name, lat, lon, day, max, hrs:[...], got}
+function wxToday() { const w = wx(); return w && w.on && w.day === today() && w.max != null ? w : null; }
+async function wxFetch(force) {
+  const w = wx(); if (!w || !w.on || !w.lat || !navigator.onLine) return;
+  if (!force && w.day === today() && Date.now() - (w.got || 0) < 3 * 3600e3) return;
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&daily=apparent_temperature_max&hourly=apparent_temperature&temperature_unit=fahrenheit&timezone=auto&forecast_days=1`;
+    const r = await fetch(u); if (!r.ok) return; const j = await r.json();
+    w.day = (j.daily?.time || [])[0] || today(); w.max = Math.round(j.daily.apparent_temperature_max[0]); w.hrs = (j.hourly?.apparent_temperature || []).map((x) => Math.round(x)); w.got = Date.now(); save();
+    if (["brief", "more", "fit", "hx"].includes(document.body.dataset.view)) render();
+  } catch (_) {}
+}
+function hr12(h) { return h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} AM` : `${h - 12} PM`; }
+function heatCard() {
+  const w = wxToday(); if (!w || w.max < 88) return "";
+  const hrs = w.hrs || [], now = new Date().getHours(), top = Math.max(...hrs.slice(7, 21)), hot = []; for (let h = 7; h <= 21; h++) if (hrs[h] >= top - 2) hot.push(h);
+  const peakT = hot.length ? (hot.length > 1 ? `, hottest ${hr12(hot[0])} to ${hr12(hot[hot.length - 1] + 1)}` : ` around ${hr12(hot[0])}`) : "";
+  const cool = []; for (let h = Math.max(6, now); h <= 21; h++) if (hrs[h] != null && hrs[h] < 85) cool.push(h);
+  const am = cool.filter((h) => h < 12), pm = cool.filter((h) => h >= 17);
+  const win = am.length ? `Cooler until about ${hr12(am[am.length - 1] + 1)}.` : pm.length ? `Cools off after about ${hr12(pm[0])}.` : "No cool window today.";
+  const lvl = w.max >= 103 ? ["Dangerous heat", "Stay in the cool if you can."] : w.max >= 95 ? ["Hot day", "Errands and moving early or late."] : ["Warm day", "Heat can bring MS symptoms up."];
+  return `<section class="also hx-heat ${w.max >= 103 ? "hot" : ""}"><h2>${lvl[0]}: feels like ${w.max}°F${peakT}</h2><p>${lvl[1]} ${win} Cold water, fan, cooling towel. If symptoms flare from heat, cool down; they usually ease once you do.</p></section>`;
+}
+function heatLine() { const w = wxToday(); return w && w.max >= 88 ? `It feels like ${w.max}°F today in ${w.name}.` : ""; }
+
+// ---- view ----
+let hxRange = 90, wxRes = null;
+function grid() {
+  const D = Object.fromEntries(days(isoOff(-41)).map((d) => [d.d, d])), t0 = new Date(today() + "T12:00"), dow = (t0.getDay() + 6) % 7, cells = [];
+  for (let i = dow + 28; i >= -(6 - dow); i--) { const d = isoOff(-i), x = D[d], fut = i < 0;
+    cells.push(`<i class="${fut ? "fut" : x?.body ? "b" + x.body : ""}${d === today() ? " now" : ""}" title="${esc(fmt(d))}${x?.body ? ": " + BODYW[x.body] : ""}${x?.pain != null ? ", pain " + x.pain : ""}">${+d.slice(8)}</i>`); }
+  return `<div class="fx-calg hx-g" aria-label="Body by day, last 5 weeks"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>${cells.join("")}</div><p class="muted sm hx-key"><span class="hx-k b1"></span> OK <span class="hx-k b2"></span> some symptoms <span class="hx-k b3"></span> bad day</p>`;
+}
+function vHx() {
+  const D = days(isoOff(-29)), all = days(), pats = patterns(all), early = pats.length ? [] : patterns(all, true), w = wx(), last = all.slice(-7).reverse();
+  const P = D.filter((d) => d.pain != null).map((d) => d.pain);
+  return `<section class="hx">
+    <div class="g-toprow"><button class="btn ghost sm" id="hx-back">← Back</button></div>
+    <p class="eyebrow">You</p><h1>How you've been</h1>
+    <p class="muted">Every check-in is saved here, on this phone only. ${all.length ? "" : "Nothing yet. Do a check-in and it starts filling in."}</p>
+    ${all.length ? `<section class="fx-sec"><h2>Last 30 days</h2>${grid()}
+      <ul class="hx-stats"><li><b>${D.filter((d) => d.body === 3).length}</b><span>bad days</span></li><li><b>${D.filter((d) => d.fuel === 1).length}</b><span>low-energy days</span></li><li><b>${P.length ? (P.reduce((s, x) => s + x, 0) / P.length).toFixed(1) : "–"}</b><span>average pain</span></li><li><b>${[...fitDays()].filter((d) => d >= isoOff(-29)).length}</b><span>days you moved</span></li></ul></section>
+    <section class="fx-sec"><h2>Patterns</h2>${!pats.length && early.length ? `<p class="eyebrow">Early look</p><ul class="hx-pat">${early.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p class="muted fine">Based on only a few check-ins, so these could flip. They turn into real patterns with numbers once there's more data. Left out of the doctor summary until then.</p>` : pats.length ? `<ul class="hx-pat">${pats.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p class="muted fine">From your own check-ins and quick logs. A hint worth mentioning to your doctor, not proof.</p>` : `<p class="muted sm">Needs about two weeks of check-ins with sleep or heat info before anything shows up. Patterns only appear when the difference is real-sized.</p>`}</section>
+    <section class="fx-sec"><h2>Recent check-ins</h2><ul class="hx-list">${last.map((d) => `<li><b>${esc(fmt(d.d).replace(/, \d{4}$/, ""))}</b><span>${[d.body ? "Body " + BODYW[d.body].toLowerCase() : "", d.pain != null ? "pain " + d.pain : "", d.fuel ? "energy " + FUELW[d.fuel].toLowerCase() : "", d.sleep ? "sleep " + SLEEPW[d.sleep].toLowerCase() + (d.s5 ? ` (${d.s5}/5)` : "") : "", d.feels != null ? `felt like ${d.feels}°F` : ""].filter(Boolean).join(" · ")}</span>${d.notes.length ? `<em>${esc(d.notes.join("; "))}</em>` : ""}</li>`).join("")}</ul></section>` : ""}
+    <section class="fx-sec hx-doc"><h2>For your doctor</h2><p class="muted sm">A one-page summary of your check-ins, exercise, and fitness checks. Copy it into a patient portal message or print it.</p>
+      <div class="chips" role="radiogroup" aria-label="How far back">${[[30, "30 days"], [90, "3 months"], [180, "6 months"]].map(([v, l]) => `<button role="radio" aria-checked="${hxRange === v}" data-hxr="${v}">${l}</button>`).join("")}</div>
+      <label class="fld"><span>Questions for the visit <em>(optional)</em></span><textarea id="hx-q" rows="3" placeholder="One per line">${esc(S().hxQ || "")}</textarea></label>
+      ${H.pfPick?.(isoOff(-hxRange + 1)) || ""}
+      <pre class="hx-sum" id="hx-sum">${esc(summary(hxRange))}</pre>
+      <div class="cta-row"><button class="btn primary" id="hx-copy">Copy</button>${navigator.share ? `<button class="btn ghost" id="hx-share">Share</button>` : ""}<button class="btn ghost" id="hx-print">Print</button></div></section>
+    <section class="fx-sec"><h2>Heat warnings</h2>
+      ${w && w.on ? `<p class="sm">On for <b>${esc(w.name)}</b>. ${wxToday() ? `Today feels like up to ${w.max}°F.` : "Checking the forecast when you're online."}</p><div class="cta-row"><button class="btn ghost sm" id="wx-off">Turn off</button><button class="btn ghost sm" id="wx-chg">Change town</button></div>`
+      : `<p class="muted sm">Warns you on the check-in plan when it'll feel 88°F or hotter, and when the cooler hours are. Heat often brings MS symptoms up. Off by default: turning it on sends your town's map coordinates, nothing else, to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, a free weather service, a few times a day.</p>`}
+      ${!w || !w.on || wxRes ? `<form class="wx-f" id="wx-f"><label class="fld"><span>Your town</span><input id="wx-q" autocomplete="off" placeholder="City or ZIP" value="${esc(w?.name?.split(",")[0] || "")}"></label><button class="btn primary" type="submit">Find</button></form>
+      ${wxRes ? (wxRes.length ? `<div class="fx-tracks">${wxRes.map((r, i) => `<button class="fx-track" data-wxp="${i}"><b>${esc(r.name)}</b><span>${esc([r.admin1, r.country_code].filter(Boolean).join(", "))}</span></button>`).join("")}</div>` : `<p class="muted sm">No match. Try just the town name.</p>`) : ""}` : ""}
+    </section>
+  </section>`;
+}
+function bHx(m) {
+  $("#hx-back", m).onclick = () => H.back();
+  $$("[data-hxr]", m).forEach((b) => b.onclick = () => { hxRange = +b.dataset.hxr; render(); $(".hx-doc")?.scrollIntoView({ block: "start" }); });
+  const q = $("#hx-q", m); if (q) q.oninput = () => { S().hxQ = q.value; save(); $("#hx-sum").textContent = summary(hxRange); };
+  H.pfBind?.(m, () => { $("#hx-sum").textContent = summary(hxRange); });
+  const txt = () => summary(hxRange);
+  $("#hx-copy", m).onclick = async () => { try { await navigator.clipboard.writeText(txt()); toast("Copied. Paste it into a portal message or email."); } catch (_) { const r = document.createRange(); r.selectNodeContents($("#hx-sum")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected. Tap Copy in the menu."); } };
+  const sh = $("#hx-share", m); if (sh) sh.onclick = async () => { try { await navigator.share({ title: "Symptom summary", text: txt() }); } catch (_) {} };
+  $("#hx-print", m).onclick = () => { document.body.classList.add("print-hx"); setTimeout(() => { print(); document.body.classList.remove("print-hx"); }, 50); };
+  const f = $("#wx-f", m); if (f) f.onsubmit = async (e) => { e.preventDefault(); const v = $("#wx-q", m).value.trim(); if (!v) return; if (!navigator.onLine) { toast("You're offline. Try again with a connection."); return; }
+    try { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=5&language=en&format=json`); const j = await r.json(); wxRes = (j.results || []).map((x) => ({ name: x.name, admin1: x.admin1, country_code: x.country_code, lat: +x.latitude.toFixed(2), lon: +x.longitude.toFixed(2) })); } catch (_) { wxRes = null; toast("Couldn't reach the weather service."); } render(); $(".wx-f")?.scrollIntoView({ block: "center" }); };
+  $$("[data-wxp]", m).forEach((b) => b.onclick = () => { const r = wxRes[+b.dataset.wxp]; S().wx = { on: true, name: `${r.name}${r.admin1 ? ", " + r.admin1 : ""}`, lat: r.lat, lon: r.lon }; wxRes = null; save(); render(); toast(`Heat warnings on for ${r.name}.`); wxFetch(true); });
+  const off = $("#wx-off", m); if (off) off.onclick = () => { const w = wx(); w.on = false; save(); render(); toast("Heat warnings off. Nothing gets sent."); };
+  const chg = $("#wx-chg", m); if (chg) chg.onclick = () => { wxRes = []; render(); };
+}
+function prompt() {
+  const D = days(isoOff(-13)); if (!D.length) return "";
+  const P = D.filter((d) => d.pain != null).map((d) => d.pain);
+  return `\nLast 2 weeks: ${D.filter((d) => d.body === 3).length} bad body days, ${D.filter((d) => d.fuel === 1).length} low-energy days${P.length ? `, average pain ${(P.reduce((s, x) => s + x, 0) / P.length).toFixed(1)}/10` : ""}.${heatLine() ? " " + heatLine() : ""}`;
+}
+function card() { // small Today card
+  const D = days(isoOff(-6)); if (hx().length < 3) return "";
+  return `<section class="also hx-card"><h2>How you've been</h2><p>Last 7 days: ${D.filter((d) => d.body === 3).length} bad, ${D.filter((d) => d.body === 2).length} so-so, ${D.filter((d) => d.body === 1).length} OK.</p><div class="cta-row"><button class="btn ghost" data-go-hx>See history and doctor summary</button></div></section>`;
+}
+// v157: one pattern a week for the Today screen. Rotates if there's more than one. Null until there's enough data.
+function weekNote() {
+  const D = days(isoOff(-27)), wk = Math.floor(new Date(isoOff(0) + "T12:00").getTime() / 6048e5), n = D.length;
+  let P = patterns(D); if (P.length) return { tier: "full", text: P[wk % P.length], n };
+  P = patterns(D, true); if (P.length) return { tier: "early", text: P[wk % P.length], n };
+  if (!n) return null;
+  const pn = D.filter((d) => d.pain != null).map((d) => d.pain), mv = D.filter((d) => fitDays().has(d.d)).length;
+  const bits = [`${n} day${n === 1 ? "" : "s"} checked in`]; if (mv) bits.push(`${mv} day${mv === 1 ? "" : "s"} you moved`); if (pn.length) bits.push(`pain rated ${pn.length} time${pn.length === 1 ? "" : "s"}`);
+  return { tier: "start", text: `So far: ${bits.join(", ")}.`, n };
+}
+return { log, vHx, bHx, heatCard, heatLine, wxFetch, prompt, card, summary, days, weekNote };
+};
