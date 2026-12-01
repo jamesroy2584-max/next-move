@@ -3226,7 +3226,8 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 1, 2026 (169)";
+const APP_VER = "Dec 1, 2026 (170)";
+const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -3240,7 +3241,7 @@ function offStatus() {
     : OFF.prompt ? `<button class="btn" id="m-install">Add to home screen</button>`
     : IOS ? `<p class="muted sm">To add it to your home screen: tap Share, then <b>Add to Home Screen</b>.</p>`
     : `<p class="muted sm">To add it to your home screen, use your browser's menu: <b>Install app</b> or <b>Add to Home screen</b>.</p>`;
-  return `${line}<p class="muted sm">Version ${APP_VER}. Your tasks always stay on this device. Calling 911 works without data. Ask Perplexity needs internet.</p><div class="cta-row">${install}${full || !OFF.of ? "" : `<button class="btn ghost" id="m-save">Save now</button>`}</div>`;
+  return `${line}<p class="muted sm">Version ${APP_VER} · ${APP_HOME}. Your tasks always stay on this device. Calling 911 works without data. Ask Perplexity needs internet.</p><div class="cta-row">${install}${full || !OFF.of ? "" : `<button class="btn ghost" id="m-save">Save now</button>`}</div>`;
 }
 const G_ALL = () => (window.GUIDES || []).length;
 function offRefresh() { const b = $("#m-off"); if (b) { b.innerHTML = offStatus(); const m = b.closest("main") || document; bMore(m); } }
