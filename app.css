@@ -2185,3 +2185,7 @@ details.fx-safe > p { margin: 8px 0 0; }
 .nf-say { padding: 10px 12px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line); line-height: 1.5; user-select: text; }
 .pf-warn.nf-note { border-color: color-mix(in srgb, var(--acc) 50%, var(--line)); background: color-mix(in srgb, var(--acc) 8%, var(--s1)); }
 .nf-src ul a { color: var(--acc); }
+/* v176 Bubble Crawl weather: drawn over the backdrop and wrap sheet, but the script skips bubbles, buttons, and text. Never takes taps. */
+#cr-wx { position: fixed; inset: 0; width: 100vw; height: 100dvh; pointer-events: none; z-index: 3; }
+.clk:not(.bwg) #cr-wx { display: none; }
+@media (prefers-reduced-motion: reduce) { #cr-wx { display: none; } }

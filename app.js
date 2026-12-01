@@ -1348,7 +1348,7 @@ function clkMode(m) {
   if (m === "wrap" && !$("#bw-grid").childElementCount) bwSheet();
   if (m === "wrap") { CR.show(); bwAutoSync(); bwAutoHint(); evHello(); evIntro(); } else bwAutoStop();
   if (m !== "game") tgStop(true); else tgPaint();
-  $("#clk").classList.toggle("bwg", m === "wrap"); $("#clk").classList.toggle("gdn", m === "garden"); if (m === "wrap") { bwgMenu = false; bwgLay(); requestAnimationFrame(bwgFit); }
+  $("#clk").classList.toggle("bwg", m === "wrap"); $("#clk").classList.toggle("gdn", m === "garden"); if (m === "wrap") { bwgMenu = false; bwgLay(); requestAnimationFrame(bwgFit); setTimeout(() => CR.wx?.(), 60); }
   if (m === "click") boxOffer(); else $("#clk-offer")?.remove();
   T2.show(m); $(".clk-today").hidden = ["breathe", "focus", "garden"].includes(m);
   tsSync(m);
@@ -1420,6 +1420,7 @@ window.NMWings2?.(GOB);
 window.NMWings3?.(GOB);
 let bwGob = {};
 const CR = window.NMCrawl({ lay: () => bwgLay(), S: () => S, save: () => save(), esc, $, $$, GOB, audio: () => clkAudio(), sheet: () => bwSheet(), left: () => bwLeft(), done: (ms) => bwDone(ms), popAt: (b, from) => bwPop(b, from), auto: () => bwAutoIv > 0, autoOff: () => { S.clk.bwa = "off"; save(); bwAutoSync(); } });
+if (/[?&]qa\b/.test(location.search)) { window.__wx = () => CR.wxQa?.(); window.__wxF = (v, f) => CR.wxForce?.(v, f); }
 const gobSt = () => (S.clk.gob ??= { odds: "rare", n: {} });
 function bwSheet() {
   const [, , BW_C, BW_N] = bwSz(); $("#bw-grid").style.gridTemplateColumns = `repeat(${BW_C}, 1fr)`; $("#bw-grid").dataset.cols = BW_C;
@@ -3247,7 +3248,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 1, 2026 (175)";
+const APP_VER = "Dec 1, 2026 (176)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);

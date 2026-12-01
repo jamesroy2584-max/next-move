@@ -6,6 +6,7 @@ window.NMCrawl = function (A) {
   const { esc, $, $$, GOB } = A;
   const S = () => A.S();
   let PK = null; // v144 crawl-pk.js, set at the bottom
+  let WX = null; // v176 crawl-wx.js weather, set at the bottom
   // Sprite sheet img/cr-sprites.webp: 128px cells, 8 columns. Row 0 weapons 0-5, chest 6, coins 7. Row 1 trinkets 0-7, row 2 trinkets 8-11, cup 12 (col 4).
   const SPR = (i) => `<span class="cr-spr" style="background-position:${((i % 8) / 7 * 100).toFixed(3)}% ${(Math.floor(i / 8) / 2 * 100)}%" aria-hidden="true"></span>`;
   // [name, damage, cost, perk text, sprite]
@@ -487,7 +488,7 @@ window.NMCrawl = function (A) {
   // ---- HUD and panels ----
   function on() { return !!st().on; }
   function hud() {
-    const h = $("#cr-hud"); if (!h) return; const r = st();
+    const h = $("#cr-hud"); if (!h) return; const r = st(); setTimeout(() => WX?.kick(), 0);
     if (!r.on) { h.innerHTML = `<button class="btn ghost sm" data-cr="on">Play Bubble Crawl</button>`; bind(h); A.lay?.(); return; }
     const w = W(r.eq);
     h.innerHTML = `${banner()}${PK ? PK.strip() : ""}<div class="cr-stats">${r.ban === false ? `<span class="cr-fl">${inW() ? `${esc(wName())} ${r.wg.fl}/5` : `Floor ${r.fl}`}${r.pr && !inW() ? ` <span class="muted sm">Dungeon ${r.pr + 1}</span>` : ""}</span>` : ""}<span class="cr-gold">${SPR(7)}<b id="cr-g">${fmt(r.gold)}</b></span><span class="cr-w">${SPRW(w)}<span class="sm">${esc(w[0])}</span>${PK && PK.wL(r.eq) ? `<b class="cr-fgl">+${PK.wL(r.eq)}</b>` : ""}</span>${r.atk ? hpHtml() : ""}<span id="cr-fc" class="cr-fc${fcTier() ? " on" : ""}">${fcHtml()}</span>${EV ? EV.chip() : ""}${PK ? PK.pill() : ""}</div>${ribbon()}${autoTxt().length ? `<p class="cr-autos" id="cr-autos"><span>On: ${autoTxt().join(" · ")}.</span><button class="btn ghost sm" data-cr="autooff">Turn off</button></p>` : ""}
@@ -727,6 +728,7 @@ window.NMCrawl = function (A) {
   }
   const repaint = () => { if (!$("#cr-bag").hidden) paintBag(); if (!$("#cr-shop").hidden) paintShop(); };
   PK = window.NMCrawlPk ? window.NMCrawlPk({ st, fmt, esc, $, $$, save: () => A.save(), say, snd, hud: () => hud(), maxHp: () => maxHp(), hpNow: () => hpNow(), curFl, goldMul: () => goldMul(), giveTri: () => giveTri(), checkAch: () => checkAch(), canP: () => canP(), inW: () => inW(), difRw: () => difRw(), difN: () => DIF[dif()][0], wingOpen: () => wingOpen(), wing: (id) => enterWing(true, id), w2: () => W2(), isBossFl: () => isBossFl(), auto: () => !!A.auto?.(), wpn: () => W(st().eq), arm: () => (st().arm ? ARM[st().arm - 1] : null), free: freeCells, addGob: (n) => { const f = freeCells(); for (let j = 0; j < n && f.length; j++) curM[f.splice(Math.floor(Math.random() * f.length), 1)[0]] = GOB.pick(); }, spawnFoe, bEv, panel: (w) => { if ($("#cr-" + w)?.hidden) panel(w); }, left: () => A.left(), done: (ms) => A.done(ms), busy: () => foes.length > 0, center: (el) => center(el), rel: () => REL, forceStory: () => !!EV?.force?.(), evPending: () => !!st().evP, evRender: () => EV?.render(), repaint }) : null;
+  WX = window.NMCrawlWx ? window.NMCrawlWx({ st, inW: () => inW(), wDef: () => wDef(), isBossFl: () => isBossFl(), curFl: () => curFl(), season: () => GOB.active?.()?.k || null, audio: () => A.audio(), clk: () => S().clk }) : null;
   if ($("#cr-back")) $("#cr-back").onclick = closeAll;
-  return { PK, qa: () => ({ m: curM, wisp, pk: PK?.at() }), center, toBubbles, syncBack, closeAll, on, spawn, reveal, onPop, tap, cleared, hud, show, busy: () => foes.length > 0 || !!PK?.open(), ACH, reset: () => { foes = []; weakCd = 0; }, maxHp, WPN, TRI, BOSS, st, _hp: hpFor };
+  return { PK, wx: () => WX?.kick(), wxQa: () => WX?.qa(), wxForce: (v, f) => WX?.force(v, f), qa: () => ({ m: curM, wisp, pk: PK?.at() }), center, toBubbles, syncBack, closeAll, on, spawn, reveal, onPop, tap, cleared, hud, show, busy: () => foes.length > 0 || !!PK?.open(), ACH, reset: () => { foes = []; weakCd = 0; }, maxHp, WPN, TRI, BOSS, st, _hp: hpFor };
 };

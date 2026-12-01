@@ -510,7 +510,7 @@ window.NMCrawlPk = function (C) {
       if (a === "trd") { trade(); after(); return; }
       if (a.startsWith("ru_")) { polish(a.slice(3)); after(); return; }
       if (a === "fgw" || a === "fga") { forge(a[2]); after(); const bn2 = !inEv && root.querySelector(".cr-fgd"); if (bn2) bn2.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
-      if (/^(drs|pks|pic|rib)[01]$/.test(a)) { r[a.slice(0, 3)] = a[3] === "1"; if (a === "pks0") { pkB = null; paint(); } save(); C.repaint?.(); C.hud(); return; }
+      if (/^(drs|pks|pic|rib|wxs|wxa)[01]$/.test(a)) { r[a.slice(0, 3)] = a[3] === "1"; if (a === "pks0") { pkB = null; paint(); } save(); C.repaint?.(); C.hud(); return; }
       if (a === "stats") stats();
       if (a === "tlc") { const t = root.querySelector(".cr-tlt"); if (t) { t.select(); navigator.clipboard?.writeText(t.value).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Select and copy"; }); } }
     });
@@ -524,7 +524,7 @@ window.NMCrawlPk = function (C) {
       <h3 class="cr-h">Materials</h3><ul class="cr-list">${MAT.map(([k, n, d]) => `<li>${ic(k, " big")}<span><b>${esc(n)}</b> <span class="cr-sv">${fmt(mats()[k])}</span><br><span class="sm muted">${esc(d)}</span></span></li>`).join("")}</ul><p class="clk-note">For the forge in the Shop, or at Mossbottom's cart. Kept through new dungeons.</p>
 ${(() => { const c = chm(); return c.on.length ? `<p class="sm">Charms on: ${c.on.map((k) => { const d = CH.find((x) => x[0] === k); return `<b>${esc(d[1])}</b> <span class="muted">(${esc(d[2])})</span>`; }).join(", ")}. Make and swap them at the forge.</p>` : ""; })()}
       ${mbHtml()}
-      <h3 class="cr-h">Perils and doors</h3>${sw("Perils on the sheet", "pks", perilsOn(), "Now and then one bubble has a picture in it: a ladder, a hole, a sleeping beast. Pop it to choose what to do. Odds always shown. Auto-pop walks around them.")}${sw("Doors between floors", "drs", doorsOn(), "Pick how you enter the next floor: treasure, a goblin camp, a campfire, the merchant, and more. Off: plain stairs.")}${sw("Pictures", "pic", pic(), "Illustrations on story and peril cards.")}${sw("Bounty bars", "rib", st().rib !== false, "Your 3 bounties as small bars under your health. Tap them to open the board.")}`;
+      <h3 class="cr-h">Perils and doors</h3>${sw("Perils on the sheet", "pks", perilsOn(), "Now and then one bubble has a picture in it: a ladder, a hole, a sleeping beast. Pop it to choose what to do. Odds always shown. Auto-pop walks around them.")}${sw("Doors between floors", "drs", doorsOn(), "Pick how you enter the next floor: treasure, a goblin camp, a campfire, the merchant, and more. Off: plain stairs.")}${sw("Pictures", "pic", pic(), "Illustrations on story and peril cards.")}${sw("Weather", "wxs", st().wxs !== false, "Faint rain, snow, leaves, and the like behind the bubbles, to match the floor, wing, or holiday. It comes and goes, and boss floors always get some. Never over buttons or bubbles. Stays off if your phone is set to reduce motion.")}${st().wxs !== false ? sw("Weather sound", "wxa", st().wxa === true, "A very quiet rain hiss or soft wind, only with rain, drips, and snow. Uses your pop volume. Off unless you turn it on.") : ""}${sw("Bounty bars", "rib", st().rib !== false, "Your 3 bounties as small bars under your health. Tap them to open the board.")}`;
   }
   // New dungeon: levels reset, each stat keeps 1 trained point, forge levels on regular gear reset. Materials stay.
   function prestige() {
