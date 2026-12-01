@@ -115,7 +115,7 @@ function viz(sinceDays) {
     const grid = [0, 5, 10].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="hv-grid"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="hv-t">${v}</text>`).join("");
     const dots = P.map((d) => `<circle cx="${x(d.d).toFixed(1)}" cy="${y(d.pain).toFixed(1)}" r="4" class="hv-dot"><title>${esc(sd(d.d))}: ${d.pain}</title></circle>`).join("");
     const ay = y(avg);
-    out.push(`<figure class="hv-c"><figcaption><b>Pain, worst of each day</b><span>Average ${avg.toFixed(1)}, highest ${hi}, out of 10</span></figcaption>
+    out.push(`<figure class="hv-c hv-wide"><figcaption><b>Pain, worst of each day</b><span>Average ${avg.toFixed(1)}, highest ${hi}, out of 10</span></figcaption>
       <svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Pain by day: ${P.length} days rated, average ${avg.toFixed(1)}, highest ${hi}">${grid}
       <line x1="${L}" x2="${W - R}" y1="${ay}" y2="${ay}" class="hv-avg"/><text x="${W - R + 6}" y="${ay + 4}" class="hv-t hv-at">avg ${avg.toFixed(1)}</text>${dots}
       <text x="${L}" y="${Ht - 6}" class="hv-t">${esc(sd(from))}</text><text x="${W - R}" y="${Ht - 6}" text-anchor="end" class="hv-t">${esc(sd(today()))}</text></svg>
@@ -153,11 +153,55 @@ function viz(sinceDays) {
   }
   if (A.n) {
     const RL = H.painRL?.() || {}, rk = Object.entries(A.c).sort((a, b) => b[1] - a[1]);
-    out.push(`<figure class="hv-c"><figcaption><b>Where it hurt</b><span>Areas marked in the pain finder. Darker = more often</span></figcaption>
+    out.push(`<figure class="hv-c hv-wide"><figcaption><b>Where it hurt</b><span>Areas marked in the pain finder. Darker = more often</span></figcaption>
       <div class="hv-map">${H.painHeat(A.c)}<ol class="hv-rank">${rk.map(([k, n]) => `<li><span>${esc(RL[k] || k)}</span><b>${n}</b></li>`).join("")}</ol></div>
       ${thin(A.n, "pain finder use")}</figure>`);
   }
   return `<div class="hx-viz" id="hx-viz"><h3>At a glance</h3><p class="hv-n hv-pr">Symptom summary at a glance, ${esc(fmt(from))} to ${esc(fmt(today()))}. Self-reported in the Next Move app. Full details on the next page.</p>${out.join("")}</div>`;
+}
+
+// ---- v174: share the charts as a picture. Drawn on the phone: HTML in an SVG, onto a canvas, out as a PNG. Nothing is uploaded.
+// White background, black text. Color only where it carries meaning: body, energy, and the body map. Plain marks and bars stay gray.
+const PIC_W = 720;
+const PIC_CSS = `.shp{box-sizing:border-box;width:${PIC_W}px;padding:24px;background:#fff;color:#111;font:15px/1.4 Arial,Helvetica,sans-serif}
+.shp *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}.shp h1{margin:0 0 2px;font-size:21px}.shp .sub{margin:0 0 14px;color:#444;font-size:13px}
+.shp .hx-viz{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin:0}.shp .hx-viz h3,.shp .hv-pr{display:none}
+.shp .hv-c{margin:0;padding:12px;border:1px solid #bbb;border-radius:8px;background:#fff}.shp .hv-wide{grid-column:1/-1}
+.shp figcaption{display:flex;flex-direction:column;margin-bottom:6px}.shp figcaption b{font-size:15px}.shp figcaption span{color:#444;font-size:13px}
+.shp svg{display:block;width:100%;height:auto}.shp .hv-wide svg{max-width:520px}.shp .hv-grid{stroke:#ccc;stroke-width:1}.shp .hv-t{fill:#444;font-size:11px}.shp .hv-at{fill:#111}
+.shp .hv-avg{stroke:#333;stroke-width:1.5;stroke-dasharray:5 4}.shp .hv-dot{fill:#222;stroke:#fff;stroke-width:1.5}.shp .hv-cr{fill:#111}
+.shp .hv-n{margin:6px 0 0;color:#555;font-size:12px}.shp .hv-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:13px}
+.shp .hv-key span{display:inline-flex;align-items:center;gap:6px}.shp .hv-sw{display:inline-block;width:12px;height:12px;border-radius:3px}.shp .hv-tri{font-style:normal;font-size:11px}
+.shp .hv-stack{display:flex;height:28px;border-radius:6px;overflow:hidden;gap:2px}.shp .hv-stack i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:13px;color:#fff;min-width:22px}
+.shp .b1{background:#2F7A55}.shp .b2{background:#A07A22}.shp .b3{background:#A8383D}
+.shp .hv-e.f1{fill:#A8383D}.shp .hv-e.f2{fill:#A07A22}.shp .hv-e.f3{fill:#2F7A55}.shp .hv-sw.f1{background:#A8383D}.shp .hv-sw.f2{background:#A07A22}.shp .hv-sw.f3{background:#2F7A55}
+.shp .hv-bars{display:grid;gap:8px}.shp .hv-bar{display:grid;grid-template-columns:7.2em 1fr 2.4em;align-items:center;gap:8px;font-size:13px}.shp .hv-bar b{text-align:right}
+.shp .hv-track{height:12px;border-radius:6px;background:#eee;border:1px solid #bbb;overflow:hidden}.shp .hv-track i{display:block;height:100%;background:#555}
+.shp .hv-map{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:center}.shp .hv-fig{width:100%;height:auto}
+.shp .hv-z{fill:#fff;stroke:#999;stroke-width:1.5}.shp .hv-z.on{fill:#C2410C;stroke:#7c2d12}.shp .pf-fl{fill:#444;font-size:11px}
+.shp .hv-rank{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}.shp .hv-rank li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ddd;padding-bottom:4px}
+.shp .foot{margin:14px 0 0;color:#555;font-size:12px}`;
+async function vizPic() {
+  const html = viz(hxRange); if (!html) return;
+  const from = isoOff(-hxRange + 1);
+  const inner = `<div class="shp"><h1>Symptom summary at a glance</h1><p class="sub">${esc(fmt(from))} to ${esc(fmt(today()))} (${hxRange} days). Self-reported in the Next Move app.</p>${html}<p class="foot">Self-reported, not a diagnosis. The full text summary can be copied or printed from the app.</p></div>`;
+  // measure in a clean frame that has only the picture's styles, so the size matches what gets drawn
+  const fr = document.createElement("iframe"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+  fr.style.cssText = `position:fixed;left:-${PIC_W + 200}px;top:0;width:${PIC_W}px;height:400px;border:0;visibility:hidden`;
+  document.body.appendChild(fr);
+  try {
+    const d = fr.contentDocument; d.open(); d.write(`<!doctype html><html><head><style>html,body{margin:0;background:#fff}${PIC_CSS}</style></head><body>${inner}</body></html>`); d.close();
+    const el = d.querySelector(".shp"), Hh = Math.ceil(el.getBoundingClientRect().height);
+    const xml = new XMLSerializer().serializeToString(el), css = new XMLSerializer().serializeToString(Object.assign(d.createElement("style"), { textContent: PIC_CSS }));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PIC_W}" height="${Hh}"><foreignObject x="0" y="0" width="${PIC_W}" height="${Hh}"><div xmlns="http://www.w3.org/1999/xhtml">${css}${xml}</div></foreignObject></svg>`;
+    const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await img.decode();
+    const k = 2, c = document.createElement("canvas"); c.width = PIC_W * k; c.height = Hh * k;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.scale(k, k); g.drawImage(img, 0, 0);
+    const blob = await new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no(new Error("blob")), "image/png"));
+    const file = new File([blob], `symptom-summary-${today()}.png`, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: "Symptom summary at a glance" }); } catch (e) { if (e?.name !== "AbortError") throw e; } }
+    else { const u = URL.createObjectURL(blob), a = Object.assign(document.createElement("a"), { href: u, download: file.name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast("Picture saved to your downloads."); }
+  } finally { fr.remove(); }
 }
 
 // ---- heat (opt-in, Open-Meteo) ----
@@ -211,7 +255,7 @@ function vHx() {
       ${H.pfPick?.(isoOff(-hxRange + 1)) || ""}
       ${viz(hxRange)}
       <pre class="hx-sum" id="hx-sum">${esc(summary(hxRange))}</pre>
-      <div class="cta-row"><button class="btn primary" id="hx-copy">Copy</button>${navigator.share ? `<button class="btn ghost" id="hx-share">Share</button>` : ""}<button class="btn ghost" id="hx-print">Print</button></div></section>
+      <div class="cta-row"><button class="btn primary" id="hx-copy">Copy</button>${navigator.share ? `<button class="btn ghost" id="hx-share">Share</button>` : ""}<button class="btn ghost" id="hx-print">Print</button>${viz(hxRange) ? `<button class="btn ghost" id="hx-pic">${navigator.share ? "Share as picture" : "Save as picture"}</button>` : ""}</div></section>
     <section class="fx-sec"><h2>Heat warnings</h2>
       ${w && w.on ? `<p class="sm">On for <b>${esc(w.name)}</b>. ${wxToday() ? `Today feels like up to ${w.max}°F.` : "Checking the forecast when you're online."}</p><div class="cta-row"><button class="btn ghost sm" id="wx-off">Turn off</button><button class="btn ghost sm" id="wx-chg">Change town</button></div>`
       : `<p class="muted sm">Warns you on the check-in plan when it'll feel 88°F or hotter, and when the cooler hours are. Heat often brings MS symptoms up. Off by default: turning it on sends your town's map coordinates, nothing else, to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, a free weather service, a few times a day.</p>`}
@@ -228,6 +272,7 @@ function bHx(m) {
   const txt = () => summary(hxRange);
   $("#hx-copy", m).onclick = async () => { try { await navigator.clipboard.writeText(txt()); toast("Copied. Paste it into a portal message or email."); } catch (_) { const r = document.createRange(); r.selectNodeContents($("#hx-sum")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected. Tap Copy in the menu."); } };
   const sh = $("#hx-share", m); if (sh) sh.onclick = async () => { try { await navigator.share({ title: "Symptom summary", text: txt() }); } catch (_) {} };
+  const pc = $("#hx-pic", m); if (pc) pc.onclick = async () => { if (pc.disabled) return; pc.disabled = true; try { await vizPic(); } catch (_) { toast("Couldn't make the picture here. Print works instead."); } pc.disabled = false; };
   $("#hx-print", m).onclick = () => { document.body.classList.add("print-hx"); setTimeout(() => { print(); document.body.classList.remove("print-hx"); }, 50); };
   const f = $("#wx-f", m); if (f) f.onsubmit = async (e) => { e.preventDefault(); const v = $("#wx-q", m).value.trim(); if (!v) return; if (!navigator.onLine) { toast("You're offline. Try again with a connection."); return; }
     try { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=5&language=en&format=json`); const j = await r.json(); wxRes = (j.results || []).map((x) => ({ name: x.name, admin1: x.admin1, country_code: x.country_code, lat: +x.latitude.toFixed(2), lon: +x.longitude.toFixed(2) })); } catch (_) { wxRes = null; toast("Couldn't reach the weather service."); } render(); $(".wx-f")?.scrollIntoView({ block: "center" }); };
