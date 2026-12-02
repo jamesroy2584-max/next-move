@@ -249,6 +249,7 @@ function render() {
   if (sayBtn && !document.getElementById("stepper").open) { speechSynthesis.cancel(); sayBtn = null; }
   $$(".tabs button").forEach((b) => b.dataset.view === tabOf(view) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   const m = $("#main");
+  scrSave(m);
   const V = { shared: [NMSH.view, NMSH.bind], rt: [RT.view, RT.bView], sitrep: [vSitrep, bSitrep], brief: [vBrief, bBrief], list: [vList, bList], guides: [vGuides, bGuides], guide: [vGuide, bGuide], gset: [vGset, bGset], dates: [vDates, bDates], money: [vMoney, bMoney], fit: [vFit, bFit], hx: [NMHX.vHx, NMHX.bHx], more: [vMore, bMore], toys: [vToys, bToys], health: [vHealth, bHealth], tools: [vTools, bTools], sf: [NMSF.view, NMSF.bind], pain: [NMP.vPain, NMP.bPain], pf: [NMPF.view, NMPF.bind], nf: [NMNF.view, NMNF.bind], meds: [MEDS.view, MEDS.bind], night: [NIGHT.view, (m) => { NIGHT.bind(m); bindGuideLinks(m); }], per: [PER.view, PER.bind], coach: [() => COACH.view(), (m) => COACH.bind(m)], trk: [NMT.view, NMT.bView] }[view];
   document.body.dataset.view = view;
   m.innerHTML = V[0]();
@@ -282,7 +283,26 @@ function render() {
   hydrate(m);
   if (view === "guide") shownGuide = guideId;
   navBtn();
+  scrRestore(m); scrOnly = gOnly;
 }
+/* v192: Back returns you to where you were. Each screen remembers its scroll spot and open folds when you leave it;
+   a back step (header Back, swipe back, or any in-page back button) puts them back. Forward moves still start at the top. */
+const SCR = new Map(); let scrOnly = "", scrBack = false, scrBackT = 0;
+try { history.scrollRestoration = "manual"; } catch (_) {}
+function scrKey(m, v = view) { const h = m.querySelector("h1"), e = m.querySelector(".eyebrow"); return `${v}|${v === "guides" ? scrOnly : ""}|${h ? h.textContent.trim().slice(0, 60) : ""}|${e ? e.textContent.trim().slice(0, 40) : ""}`; }
+function scrSave(m) { if (!m.firstElementChild) return; SCR.set(scrKey(m, document.body.dataset.view || view), { y: window.scrollY, open: [...m.querySelectorAll("details")].map((d) => d.open) }); if (SCR.size > 80) SCR.delete(SCR.keys().next().value); }
+function scrRestore(m) {
+  if (!scrBack) return; scrBack = false;
+  const s = SCR.get(scrKey(m)); if (!s) return;
+  const D = [...m.querySelectorAll("details")]; if (D.length === s.open.length) D.forEach((d, i) => { if (d.open !== s.open[i]) d.open = s.open[i]; });
+  const y = s.y; setTimeout(() => window.scrollTo({ top: y }), 0); setTimeout(() => { if (Math.abs(window.scrollY - y) > 40) window.scrollTo({ top: y }); }, 120);
+}
+function scrMarkBack() { scrBack = true; clearTimeout(scrBackT); scrBackT = setTimeout(() => { scrBack = false; }, 400); }
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest && ev.target.closest("button, a"); if (!b || !b.closest("#main, header")) return;
+  const t = b.textContent.trim(), id = b.id || "";
+  if (id === "b-back" || /-(back|x|prev)$/.test(id) || id === "fx-list" || /^←/.test(t) || /^back$/i.test(t) || Object.values(b.dataset).includes("back")) scrMarkBack();
+}, true);
 let fitFrom = "sitrep";
 let hxFrom = "health";
 let painFrom = "health";
@@ -304,6 +324,7 @@ function navArm() { if (navArmed) return; try { history.pushState({ nm: 1 }, "")
 function navBack() {
   const d = document.querySelector("dialog[open]");
   if (d) { if (d.requestClose) d.requestClose(); else d.close(); if (d.open) d.close(); return true; }
+  scrMarkBack();
   if (view === "sitrep" && draftSR) { $("#sr-back")?.click(); return true; }
   if (view === "sitrep" && (sosView || triKey)) { ($("#tri-back") || $("#sos-back"))?.click(); return true; }
   if (view === "fit" && NMF.back?.()) return true;
@@ -325,7 +346,7 @@ addEventListener("popstate", () => {
 function navBtn() { const b = $("#b-back"); if (b) b.hidden = ROOTV.has(view) && !NAV.length && !sosView && !triKey || (view === "sitrep" && !!draftSR); }
 function go(v, o = {}) { if (v === "brief" && !S.sitrep) v = "sitrep"; if (view === "fit" && v !== "fit") fitLeave();
   if (o.root) NAV = [];
-  else if (!o.back && v !== view) { const t = NAV[NAV.length - 1]; if (t && t.v === v && (v !== "guide" || t.g === guideId)) NAV.pop(); else { NAV.push({ v: view, g: shownGuide, o: gOnly }); if (NAV.length > 40) NAV.shift(); } }
+  else if (!o.back && v !== view) { const t = NAV[NAV.length - 1]; if (t && t.v === v && (v !== "guide" || t.g === guideId)) { NAV.pop(); scrMarkBack(); } else { NAV.push({ v: view, g: shownGuide, o: gOnly }); if (NAV.length > 40) NAV.shift(); } }
   else if (!o.back && v === "guide" && shownGuide && shownGuide !== guideId) NAV.push({ v: "guide", g: shownGuide });
   navArm(); view = v; snoozeOpen = false; render(); $("#main").focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }
 
@@ -3265,7 +3286,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 2, 2026 (191)";
+const APP_VER = "Dec 2, 2026 (192)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
