@@ -625,7 +625,7 @@ function saveIt() {
   if (d.m === "tired") { e.feel = d.feel.slice(); e.clue = d.clue.slice(); if (d.b != null) e.b = d.b; }
   else { e.sym = d.sym.slice(); const M = Object.fromEntries(Object.entries(d.more).filter(([, v]) => v)); if (Object.keys(M).length) e.more = M; }
   if (d.doc) { e.doc = 1; if (d.note.trim()) e.note = d.note.trim().slice(0, 200); }
-  log().push(e); trim(); save(); lastId = e.id; d.saved = true;
+  log().push(e); trim(); save(); lastId = e.id; d.saved = true; if (e.sym) H.offLog?.(e.sym); // v179: Felt off tracker, if used
   toast(d.doc ? "Saved and added to your doctor summary. I'll check on you later." : "Saved. I'll check on you on the Today screen in a bit."); H.render();
 }
 function persist() { const e = log().find((x) => x.id === lastId); if (!e) return; e.tried = d.tried.slice(); if (d.doc) { e.doc = 1; const n = d.note.trim().slice(0, 200); if (n) e.note = n; else delete e.note; } else { delete e.doc; delete e.note; } save(); }

@@ -78,6 +78,7 @@ function summary(sinceDays) {
   const L = [
     `Symptom summary, ${fmt(from)} to ${fmt(today())} (${sinceDays} days)`,
     `Self-reported in the Next Move app. ${E.length} check-ins on ${n} days.`,
+    ...(H.medLines?.(from) || []),
     "",
     `Body (days): ${cnt("body", 3)} bad, ${cnt("body", 2)} with some pain or symptoms, ${cnt("body", 1)} OK.`,
     P.length ? `Pain (0-10, worst of the day): average ${(P.reduce((s, x) => s + x, 0) / P.length).toFixed(1)}, highest ${Math.max(...P)}, on ${P.length} days rated.` : "",
@@ -89,6 +90,7 @@ function summary(sinceDays) {
     `Exercise: active on ${act} of ${sinceDays} days.${f.prog ? ` Starter plan: ${f.prog.track === "sstr" ? "seated strength" : f.prog.track === "seat" ? "seated gentle" : f.prog.track === "bal" ? "balance" : f.prog.track === "stand" ? "standing strength" : f.prog.track === "yoga" ? "stretch and yoga" : "kettlebell"}, ${f.prog.hist?.length || 0} sessions logged.` : ""}`,
     c1 ? `Fitness check: ${c0 && c0 !== c1 ? `${fmt(c0.d)}: ${chk(c0)}. Latest ${fmt(c1.d)}: ${chk(c1)}.` : `${fmt(c1.d)}: ${chk(c1)}.`}` : "",
     ...(H.trkLines?.(from) || []),
+    ...(H.perLines?.(from) || []),
     ...(patterns(D).length ? ["", "Patterns (from my own check-ins, not proof):", ...patterns(D).map((p) => "- " + p)] : []),
     ...(notes.length ? ["", "Notes I wrote that mention symptoms:", ...notes] : []),
     ...((S().hxQ || "").trim() ? ["", "Questions for this visit:", ...S().hxQ.trim().split(/\n+/).map((q) => "- " + q.trim())] : []),

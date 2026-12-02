@@ -31,6 +31,7 @@ const I = {
   wash: '<path d="M4 4h4M6 4v3M6 7c4 0 8 2 8 6M3 14v1M7 16v1M11 17v1M5 19v1M9 20v1"/>',
   move: '<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 2 4 3 1M10 8l1 7"/>',
   tidy: '<path d="M14 3l-4 9M7 12h9l1 9H6zM9 16v3M12 16v3M15 16v3"/>',
+  off: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   dot: '<circle cx="12" cy="12" r="5"/>'
 };
 // key, button label, log name, follow-up yes/no questions, daily list task
@@ -48,9 +49,14 @@ const PRE = [
   ["tidy", "Tidy", "Tidied up", [], ""],
   ["flare", "Pain flare", "Pain flare", [["new", "New spot or new kind?"], ["worse", "Worse than usual?"]], ""],
   ["crash", "Crash", "Energy crash", [["heat", "Overheated?"], ["meal", "Skipped a meal?"]], ""],
+  ["off", "Felt off", "Felt off", [], ""],
   ["mood", "Mood", "Mood", [["trig", "Something set it off?"], ["pain", "Pain dragging it down?"]], "", ["Awful", "Low", "OK", "Good", "Great"]],
   ["stress", "Stress", "Stress", [["pain", "Pain adding to it?"], ["body", "Feel it in your body?"]], "", ["None", "A little", "Some", "A lot", "Too much"]]
 ];
+// v179: Felt off. Symptom chips + 3-step severity. Keys match the Feeling sick check so its saves can log here too.
+const OFF = [["head", "Headache"], ["nausea", "Queasy"], ["vomit", "Throwing up"], ["dizzy", "Dizzy"], ["fever", "Fever or chills"], ["throat", "Sore throat"], ["cough", "Cough"], ["nose", "Stuffy or runny nose"], ["belly", "Stomach ache"], ["diarr", "Diarrhea"], ["aches", "Body aches"], ["wiped", "Wiped out"], ["itch", "Rash or itchy"], ["sleep", "Can't sleep"]];
+const OL = Object.fromEntries(OFF), SEV = ["Mild", "Rough", "Bad"], SEVL = ["can still do things", "slowed me down", "can't do much"];
+const SAFE = "Trouble breathing, chest pain, the worst headache of your life, a stiff neck with fever, or face drooping: call 911.";
 const DEF_ON = ["bed", "up", "sleep", "meds", "eat", "bath", "mood", "stress", "move", "tidy"];
 const all = () => [...PRE, ...T().custom.map((c) => [c.k, c.name, c.name, [], ""])];
 const def = (k) => all().find((p) => p[0] === k);
@@ -67,18 +73,31 @@ function log(k) {
 }
 function showPop(e) {
   const p = def(e.k); hidePop(); document.getElementById("toast")?.classList.remove("on");
+  const mi = e.k === "meds" ? H.medPick?.() || [] : []; // v178: tap which meds, from My meds
   pop = document.createElement("div"); pop.className = "trk-pop"; pop.setAttribute("role", "status");
   const sc = p[5] ? `<div class="trk-sc" role="radiogroup" aria-label="${esc(p[2])}, 1 to 5">${p[5].map((l, i) => `<button type="button" role="radio" aria-checked="false" data-tv="${i + 1}" class="tv${p[0] === "stress" ? " st" : ""}" style="--tv:${i}"><b>${i + 1}</b><span>${esc(l)}</span></button>`).join("")}</div>` : "";
-  pop.innerHTML = `<p><b>${esc(p[2])}</b> ${p[5] ? (p[0] === "sleep" ? "last night?" : "right now?") : `logged, ${esc(tm(e.at))}.`}</p>${sc}${p[3].map(([q, l]) => `<div class="trk-q"><span>${esc(l)}</span><span class="yn">${yn("tq-" + q, null)}</span></div>`).join("")}<div class="cta-row"><button class="btn ghost sm" data-tp="undo">Undo</button><button class="btn primary sm" data-tp="ok">${p[3].length ? "Done" : "OK"}</button></div>`;
+  const isOff = e.k === "off";
+  const offH = isOff ? `<div class="trk-mi trk-off"><span class="sm">What's off? <span class="muted">Tap any. Optional.</span></span><div class="chips">${OFF.map(([k, l]) => `<button type="button" aria-pressed="${!!e.s?.includes(k)}" data-toff="${k}">${esc(l)}</button>`).join("")}</div><span class="sm">How bad?</span><div class="chips trk-sev" role="radiogroup" aria-label="How bad">${SEV.map((l, i) => `<button type="button" role="radio" aria-checked="${e.sev === i + 1}" data-tsev="${i + 1}"><b>${l}</b><span>${SEVL[i]}</span></button>`).join("")}</div><p class="trk-flag sm" aria-live="polite"></p></div>` : "";
+  pop.innerHTML = `<p><b>${esc(p[2])}</b> ${p[5] ? (p[0] === "sleep" ? "last night?" : "right now?") : `logged, ${esc(tm(e.at))}.`}</p>${sc}${p[3].map(([q, l]) => `<div class="trk-q"><span>${esc(l)}</span><span class="yn">${yn("tq-" + q, null)}</span></div>`).join("")}${offH}${mi.length ? `<div class="trk-mi"><span class="sm">Which ones? <span class="muted">Optional.</span></span><div class="chips">${mi.map((x) => `<button type="button" aria-pressed="false" data-tmi="${esc(x.id)}">${esc(x.l)}</button>`).join("")}</div></div>` : ""}<div class="cta-row"><button class="btn ghost sm" data-tp="undo">Undo</button><button class="btn primary sm" data-tp="ok">${p[3].length ? "Done" : "OK"}</button></div>`;
   document.body.appendChild(pop);
   pop.onclick = (ev) => {
     clearTimeout(popT); const b = ev.target.closest("button"); if (!b) return;
     if (b.dataset.tp === "undo") { const L = T().log, i = L.indexOf(e); if (i >= 0) L.splice(i, 1); save(); hidePop(); toast("Removed."); H.render(); return; }
     if (b.dataset.tp === "ok") { hidePop(); H.render(); return; }
+    if (b.dataset.toff) { const k = b.dataset.toff; e.s ||= []; const j = e.s.indexOf(k); if (j >= 0) e.s.splice(j, 1); else e.s.push(k); save(); b.setAttribute("aria-pressed", j < 0); offNote(e); popT = setTimeout(() => { hidePop(); H.render(); }, 25000); return; }
+    if (b.dataset.tsev) { const v = +b.dataset.tsev; e.sev = e.sev === v ? undefined : v; save(); $$("[data-tsev]", pop).forEach((x) => x.setAttribute("aria-checked", e.sev === +x.dataset.tsev)); offNote(e); popT = setTimeout(() => { hidePop(); H.render(); }, 25000); return; }
+    if (b.dataset.tsick) { hidePop(); H.sick?.(); return; }
+    if (b.dataset.tmi) { const id = b.dataset.tmi; e.mi ||= []; const j = e.mi.indexOf(id); if (j >= 0) e.mi.splice(j, 1); else e.mi.push(id); save(); b.setAttribute("aria-pressed", j < 0); popT = setTimeout(() => { hidePop(); H.render(); }, 15000); return; }
     if (b.dataset.tv) { const v = +b.dataset.tv; e.v = e.v === v ? undefined : v; save(); $$("[data-tv]", pop).forEach((x) => x.setAttribute("aria-checked", e.v === +x.dataset.tv)); return; }
     if (b.dataset.yn) { const q = b.dataset.yn.slice(3), v = +b.dataset.v; e.a[q] = e.a[q] === v ? undefined : v; save(); $$(`[data-yn="${b.dataset.yn}"]`, pop).forEach((x) => x.setAttribute("aria-pressed", e.a[q] === +x.dataset.v)); }
   };
-  popT = setTimeout(() => { hidePop(); H.render(); }, p[5] ? 25000 : p[3].length ? 15000 : 4000);
+  if (isOff) offNote(e);
+  popT = setTimeout(() => { hidePop(); H.render(); }, p[5] || isOff ? 25000 : p[3].length || mi.length ? 15000 : 4000);
+}
+function offNote(e) { // the 911 line when it's bad, plus any gentle flag this log just tipped over
+  const el = pop && $(".trk-flag", pop); if (!el) return;
+  const F = offFlags(30, e.s);
+  el.innerHTML = [e.sev === 3 ? `<b>${esc(SAFE)}</b> <button type="button" class="btn ghost sm" data-tsick>Feeling sick check</button>` : "", ...F.map(esc)].filter(Boolean).join("<br>");
 }
 function hidePop() { clearTimeout(popT); if (pop) pop.remove(); pop = null; }
 const yn = (id, v) => `<button type="button" data-yn="${id}" data-v="1" aria-pressed="${v === 1}">Yes</button><button type="button" data-yn="${id}" data-v="0" aria-pressed="${v === 0}">No</button>`;
@@ -92,6 +111,13 @@ function auto(k, src) {
   if (!k || !on() || !T().use[k]) return null; const now = Date.now();
   if (src === "fx" && T().log.some((e) => e.k === k && e.auto === "fx" && now - e.at < 2 * 36e5)) return null; // one per Exercise session, not per set
   const e = { k, at: now, d: today(), a: {}, auto: src }; T().log.push(e); save(); return e;
+}
+function offFrom(syms, src) { // v179: check-in "Sick"/"Dizzy" and Feeling sick saves. One Felt off per day; later ones add symptoms.
+  if (!on() || !T().use.off) return null;
+  const AL = { spin: "dizzy", sneeze: "nose", sinus: "nose" }, S2 = [...new Set((syms || []).map((k) => AL[k] || k).filter((k) => OL[k]))], d = today(), L = T().log;
+  let e = [...L].reverse().find((x) => x.k === "off" && x.d === d);
+  if (e) { e.s ||= []; S2.forEach((k) => { if (!e.s.includes(k)) e.s.push(k); }); save(); return null; }
+  e = { k: "off", at: Date.now(), d, a: {}, auto: src, s: S2 }; L.push(e); save(); return e;
 }
 function unauto(src, at) { const L = T().log, j = L.findIndex((e) => e.auto === src && Math.abs(e.at - at) < 5000); if (j >= 0) { L.splice(j, 1); save(); } }
 function fromTask(key) { const k = key.replace(/^trk:/, ""); if (def(k)) { const e = { k, at: Date.now(), d: today(), a: {} }; T().log.push(e); save(); } }
@@ -191,7 +217,40 @@ function painLink(k, nDays) {
   const ma = a.reduce((s, x) => s + x, 0) / a.length, mb = b.reduce((s, x) => s + x, 0) / b.length;
   return Math.abs(ma - mb) >= 1.5 ? `pain averaged ${ma.toFixed(1)} on days with this logged, ${mb.toFixed(1)} on days without` : "";
 }
+function offDays(k, from) { const D = new Set(); T().log.forEach((e) => { if (e.k === "off" && e.d >= from && (!k || e.s?.includes(k))) D.add(e.d); }); return D; }
+function run(k) { // span of days in a row (one skipped day allowed) ending today or yesterday
+  const D = offDays(k, isoOff(-40)), st = D.has(isoOff(0)) ? 0 : 1; if (!D.has(isoOff(-st))) return 0;
+  let last = st; for (let i = st + 1; i <= 40 && i - last <= 2; i++) if (D.has(isoOff(-i))) last = i;
+  return last - st + 1;
+}
+function offLine(nDays) {
+  const from = isoOff(-nDays + 1), L = T().log.filter((e) => e.k === "off" && e.d >= from); if (!L.length) return "";
+  const days = new Set(L.map((e) => e.d)).size, c = {};
+  L.forEach((e) => new Set(e.s || []).forEach((k) => { (c[k] ||= new Set()).add(e.d); }));
+  const top = Object.entries(c).sort((a, b) => b[1].size - a[1].size).slice(0, 4).map(([k, v]) => `${OL[k].toLowerCase()} ${v.size} day${v.size > 1 ? "s" : ""}`);
+  const sv = [0, 0, 0]; L.forEach((e) => { if (e.sev) sv[e.sev - 1]++; });
+  const sb = sv.some(Boolean) ? sv.map((n, i) => n ? `${SEV[i].toLowerCase()} ${n}` : "").filter(Boolean).join(", ") : "";
+  return `Felt off: ${days} of ${nDays} days${top.length ? `. Most: ${top.join(", ")}` : ""}${sb ? `. How bad: ${sb}` : ""}.`;
+}
+// Gentle "worth a call" flags. Thresholds: fever over 3 days, vomiting over 2, diarrhea over 7 (same as the Feeling sick check);
+// cough over 3 weeks (NHS); headache on 15+ days a month, painkillers on 10 to 15+ days can cause rebound headaches (ICHD-3).
+function offFlags(nDays, only) {
+  const F = [], has = (k) => !only || only.includes(k), from30 = isoOff(-29), from14 = isoOff(-13);
+  if (has("fever") && run("fever") > 3) F.push(`Fever logged ${run("fever")} days running. A fever that lasts more than 3 days is worth a call to your doctor.`);
+  if (has("vomit") && run("vomit") > 2) F.push(`Throwing up ${run("vomit")} days running. Over 2 days is worth a call to your doctor today, sooner if you can't keep fluids down.`);
+  if (has("diarr") && run("diarr") > 7) F.push(`Diarrhea ${run("diarr")} days running. Over a week is worth a call to your doctor.`);
+  const cg = [...offDays("cough", isoOff(-34))].sort();
+  if (has("cough") && cg.length >= 5 && cg[cg.length - 1] >= isoOff(-3) && (new Date(cg[cg.length - 1]) - new Date(cg[0])) / 864e5 >= 21) F.push("Cough on and off for over 3 weeks. That's worth a regular doctor visit.");
+  const hd = offDays("head", from30).size;
+  if (has("head") && hd >= 15) F.push(`Headache on ${hd} of the last 30 days. Headaches on 15 or more days a month are worth a doctor visit. If you take a painkiller for most of them, say so: using them on 10 to 15 or more days a month can cause rebound headaches.`);
+  const dz = offDays("dizzy", from14).size;
+  if (has("dizzy") && dz >= 4) F.push(`Dizzy on ${dz} of the last 14 days. Dizzy spells that keep coming back are worth telling your doctor, especially with falls or near-falls.`);
+  const all14 = offDays(null, from14).size;
+  if (!only && all14 >= 10) F.push(`Felt off on ${all14} of the last 14 days. Feeling off most days for 2 weeks is worth a regular doctor visit, even if each day seems minor.`);
+  return F;
+}
 function lineFor(p, nDays) {
+  if (p[0] === "off") return offLine(nDays);
   const s = stats(p[0], nDays); if (!s) return "";
   const bits = [`${s.perDay >= 1 ? s.perDay.toFixed(1) + " a day" : `${s.days} of ${s.span} days`}`];
   if (s.avg != null) { bits.push(`average ${s.avg.toFixed(1)} of 5 (1 ${p[5][0].toLowerCase()}, 5 ${p[5][4].toLowerCase()})`); if (s.hi) bits.push(`${p[0] === "stress" ? "a lot or more" : (p[5][1] + " or " + p[5][0]).toLowerCase()} ${s.hi} of ${s.rated} times`); if (s.vpain) bits.push(s.vpain); }
@@ -213,7 +272,8 @@ function lines(from) { // doctor summary
   const nDays = Math.round((new Date(today() + "T00:00") - new Date(from + "T00:00")) / 864e5) + 1;
   const L = all().map((p) => lineFor(p, nDays)).filter(Boolean), sh = sleepHours(nDays), A = ansLines(nDays);
   if (!L.length && !A.length) return [];
-  return ["", "Tracked with one-tap logs (self-reported):", ...L.map((x) => "- " + x), ...(sh ? [`- Sleep from bed and wake taps: about ${sh.avg.toFixed(1)} hours a night (${sh.n} nights).`] : []), ...A.map((x) => "- " + x)];
+  const OF = T().use.off || T().log.some((e) => e.k === "off") ? offFlags(nDays) : [];
+  return ["", "Tracked with one-tap logs (self-reported):", ...L.map((x) => "- " + x), ...OF.map((x) => "- Noted: " + x.split(". ")[0] + "."), ...(sh ? [`- Sleep from bed and wake taps: about ${sh.avg.toFixed(1)} hours a night (${sh.n} nights).`] : []), ...A.map((x) => "- " + x)];
 }
 
 // ---- Trackers screen ----
@@ -226,7 +286,7 @@ function view() {
   if (!t.on) return head + `<p class="muted sm">Off. Nothing is tracked and nothing shows up anywhere else.${t.log.length ? ` Your ${t.log.length} earlier logs are kept until you delete them.` : ""}</p>${t.log.length ? `<button class="btn ghost sm" id="trk-del">Delete tracker data</button>` : ""}`;
   const U = used(), recent = t.log.slice(-8).reverse();
   return head + `
-    <section class="pn-wrap"><h2>What to track</h2><p class="muted sm">Pick only what helps. Fewer is better. Move and Tidy also log themselves when you check off a walk, exercise, or chore on your list, a routine like the 10-minute reset, or a set on the Exercise screen.</p>
+    <section class="pn-wrap"><h2>What to track</h2><p class="muted sm">Pick only what helps. Fewer is better. Felt off is for sick days, headaches, nausea, and other small stuff; a check-in that says sick or dizzy logs it for you. Move and Tidy also log themselves when you check off a walk, exercise, or chore on your list, a routine like the 10-minute reset, or a set on the Exercise screen.</p>
       <div class="trk-pick">${all().map((p) => `<button class="trk-b sm" aria-pressed="${!!t.use[p[0]]}" data-tuse="${p[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[p[0]] || I.dot}</svg><span>${esc(p[1])}</span></button>`).join("")}<button class="trk-b sm add" id="trk-add" aria-expanded="${addOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Your own</span></button></div>
       ${addOpen ? `<form class="mic-row trk-addf" id="trk-addf"><input id="trk-name" maxlength="20" placeholder="Like: Headache, Spasm, Pregabalin" autocomplete="off"><button class="btn primary">Add</button></form>` : ""}
     </section>
@@ -234,8 +294,8 @@ function view() {
     <div class="fld"><span>Show Quick log on Today</span><div class="chips" role="radiogroup" aria-label="Show on Today">${chip("today1", !!t.today, "Yes")}${chip("today0", !t.today, "No")}</div></div>
     <div class="fld"><span>Yes/no questions after a rough check-in</span><div class="chips" role="radiogroup" aria-label="Yes/no questions">${chip("ask1", !!t.ask, "Yes")}${chip("ask0", !t.ask, "No")}</div></div>
     ${U.some((p) => p[4]) ? `<section class="pn-wrap"><h2>Link to your list</h2><p class="muted sm">Adds a daily task. Checking it off logs the tracker, and logging the tracker checks it off.</p><div class="cta-row">${U.filter((p) => p[4]).map((p) => H.taskFor("trk:" + p[0]) ? `<span class="muted sm">${esc(p[4])}: on your list</span>` : `<button class="btn ghost sm" data-tlink="${p[0]}">Add "${esc(p[4])}"</button>`).join("")}</div></section>` : ""}
-    <section class="fx-sec"><h2>Patterns, last 14 days</h2>${(() => { const L = all().map((p) => lineFor(p, 14)).filter(Boolean), A = ansLines(14); return L.length || A.length || sh ? `<ul class="hx-pat">${L.map((x) => `<li>${esc(x)}</li>`).join("")}${sh ? `<li>Sleep: about ${sh.avg.toFixed(1)} hours a night, from ${sh.n} bed-and-wake pairs.</li>` : ""}${A.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="muted fine">From your own taps. A hint worth mentioning to your doctor, not proof. These also go in the doctor summary.</p>` : `<p class="muted sm">Nothing yet. Tap a few logs and check back in a few days.</p>`; })()}</section>
-    ${recent.length ? `<section class="fx-sec"><h2>Recent</h2><ul class="trk-recent">${recent.map((e) => { const p = def(e.k); return `<li><span><b>${esc(p ? p[2] : e.k)}</b> <span class="muted sm">${esc(e.d === today() ? "Today" : e.d)} ${esc(tm(e.at))}${e.auto ? " · auto" : ""}${e.v != null && p?.[5] ? ` · ${+e.v} ${esc(p[5][e.v - 1].toLowerCase())}` : ""}${Object.entries(e.a || {}).filter(([, v]) => v != null).map(([q, v]) => ` · ${esc((p?.[3].find((x) => x[0] === q)?.[1] || q).replace(/\?$/, "").toLowerCase())}: ${v ? "yes" : "no"}`).join("")}</span></span><button class="icon-btn" data-tdel="${e.at}" aria-label="Delete this log">&times;</button></li>`; }).join("")}</ul></section>` : ""}
+    <section class="fx-sec"><h2>Patterns, last 14 days</h2>${(() => { const L = all().map((p) => lineFor(p, 14)).filter(Boolean), A = ansLines(14); return L.length || A.length || sh ? `<ul class="hx-pat">${L.map((x) => `<li>${esc(x)}</li>`).join("")}${sh ? `<li>Sleep: about ${sh.avg.toFixed(1)} hours a night, from ${sh.n} bed-and-wake pairs.</li>` : ""}${A.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${(() => { const F = offFlags(30); return F.length ? `<div class="trk-worth"><h3>Worth mentioning</h3><ul class="hx-pat">${F.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""; })()}<p class="muted fine">From your own taps. A hint worth mentioning to your doctor, not proof. These also go in the doctor summary.</p>` : `<p class="muted sm">Nothing yet. Tap a few logs and check back in a few days.</p>`; })()}</section>
+    ${recent.length ? `<section class="fx-sec"><h2>Recent</h2><ul class="trk-recent">${recent.map((e) => { const p = def(e.k); return `<li><span><b>${esc(p ? p[2] : e.k)}</b> <span class="muted sm">${esc(e.d === today() ? "Today" : e.d)} ${esc(tm(e.at))}${e.auto ? " · auto" : ""}${e.k === "off" && e.s?.length ? ` · ${esc(e.s.map((k) => OL[k]?.toLowerCase() || k).join(", "))}` : ""}${e.k === "off" && e.sev ? ` · ${SEV[e.sev - 1].toLowerCase()}` : ""}${e.v != null && p?.[5] ? ` · ${+e.v} ${esc(p[5][e.v - 1].toLowerCase())}` : ""}${Object.entries(e.a || {}).filter(([, v]) => v != null).map(([q, v]) => ` · ${esc((p?.[3].find((x) => x[0] === q)?.[1] || q).replace(/\?$/, "").toLowerCase())}: ${v ? "yes" : "no"}`).join("")}</span></span><button class="icon-btn" data-tdel="${e.at}" aria-label="Delete this log">&times;</button></li>`; }).join("")}</ul></section>` : ""}
     <button class="btn ghost sm" id="trk-del">Delete tracker data</button>`;
 }
 function bView(m) {
@@ -256,5 +316,5 @@ function hrow() { // v157: one row inside the Health tab's "Your record" card
   const t = T(), n = t.log.filter((e) => e.d === today()).length;
   return `<div class="hb-row"><div><b>Trackers</b><p class="muted sm">${t.on ? `On. ${used().length} tracked${n ? `, ${n} logged today` : ""}.` : "Off. One-tap logs for sleep, meals, meds, and bathroom trips."}</p></div><button class="btn ghost" data-go-trk>${t.on ? "Open" : "Set up"}</button></div>`;
 }
-return { log, fromTask, auto, unauto, kindOf, todayRow, bind, planCard, bindPlan, view, bView, card, hrow, lines, on, hidePop };
+return { log, fromTask, auto, offFrom, unauto, kindOf, todayRow, bind, planCard, bindPlan, view, bView, card, hrow, lines, on, hidePop };
 };

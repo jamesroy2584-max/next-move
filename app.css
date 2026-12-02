@@ -2193,3 +2193,71 @@ details.fx-safe > p { margin: 8px 0 0; }
    Only the painted shapes take taps; the empty box around the art still lets taps through to the bubbles under it. */
 .cr-foe svg *, .cr-foe .cr-hp { pointer-events: visiblePainted; }
 .cr-foe .cr-hp { pointer-events: auto; }
+/* v178 My meds */
+.mm-top { margin: 0 0 6px; }
+.mm-sec h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.mm-h3 { margin: 14px 0 6px; font-size: 1rem; color: var(--mu); }
+.mm-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.mm-it { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--s1); }
+.mm-it > div { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.mm-it .btn { flex: none; }
+.mm-af { display: grid; gap: 10px; margin: 10px 0; }
+.mm-af .btn { justify-self: start; }
+.mm-form { display: grid; gap: 16px; }
+.mm-chg { padding: 12px; border: 1px solid color-mix(in srgb, var(--acc) 50%, var(--line)); border-radius: 12px; }
+.mm-more { margin-top: 4px; }
+.mm-past { margin-top: 18px; }
+.mm-past .mm-list { margin-top: 10px; }
+.mm-fine { margin-top: 20px; }
+.mm-card { margin: 0 -4px 20px; padding: 20px 18px; border-radius: 16px; background: #fff; color: #111; font-size: 1.2rem; line-height: 1.45; }
+.mm-card .mm-ch { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mm-card h1 { margin: 0; font-size: 1.6rem; color: #111; }
+.mm-card h2 { margin: 18px 0 6px; font-size: 1.15rem; color: #333; }
+.mm-card .btn { color: #111; border-color: #999; background: #f2f2f2; }
+.mm-card ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.mm-card li { display: grid; gap: 2px; padding: 0 0 10px; border-bottom: 1px solid #ddd; }
+.mm-card li b { font-size: 1.3rem; }
+.mm-card li span { color: #333; }
+.mm-card .mm-al { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #f3f3f3; }
+.mm-card .mm-al.on { background: #fde8e8; border: 2px solid #b3261e; }
+.mm-card .mm-cc li span { font-size: 1.05rem; }
+.mm-card .mm-ph { margin: 16px 0 0; }
+.mm-card .mm-ft { margin: 16px 0 0; font-size: .9rem; color: #555; }
+.trk-mi { display: grid; gap: 8px; margin: 8px 0; }
+.trk-mi .chips button { min-height: 40px; }
+@media print { .mm-card { font-size: 12pt; } }
+/* v179 Felt off */
+.trk-off .chips { gap: 6px; }
+.trk-off .chips button { min-height: 38px; padding: 0 12px; font-size: .95rem; }
+.trk-pop { max-height: calc(100dvh - var(--nav-h, 0px) - 90px); overflow-y: auto; overscroll-behavior: contain; }
+.trk-off .trk-sev { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.trk-off .trk-sev button { display: grid; align-content: center; gap: 2px; padding: 8px 6px; text-align: center; border-radius: 12px; min-height: 54px; color: var(--tx); }
+.trk-off .trk-sev button b { color: var(--tx); font-size: 1rem; }
+.trk-off .trk-sev button span { color: var(--tx); font-size: .8rem; opacity: .85; line-height: 1.2; font-weight: 500; }
+.trk-off .trk-sev button::after { content: none !important; }
+.trk-flag:empty { display: none; }
+.trk-flag { margin: 4px 0 0; line-height: 1.4; font-size: .92rem; }
+.trk-flag b { font-weight: 700; }
+.trk-flag .btn { margin: 6px 0 4px; }
+.trk-worth { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.trk-worth h3 { margin: 0 0 4px; font-size: 1rem; }
+/* v180 Period tracker */
+.pe-sum .pe-big { font: 800 2rem/1.1 var(--f-d); margin: 0 0 4px; }
+.pe-sum p { margin: 2px 0; }
+.pe-log .chips button { min-height: 40px; }
+.pe-safe { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--bad); border-radius: 12px; line-height: 1.4; }
+.pe-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 420px; }
+.pe-dow { text-align: center; font-size: .78rem; color: var(--mu, #9aa0a6); padding-bottom: 2px; }
+.pe-c { display: inline-grid; place-items: center; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--s1); color: var(--tx); font: 600 .95rem var(--f-b); padding: 0; cursor: pointer; }
+.pe-c:disabled { opacity: .35; cursor: default; }
+.pe-c.f1 { background: color-mix(in srgb, #E8506E 22%, var(--s1)); border-color: color-mix(in srgb, #E8506E 55%, var(--line)); }
+.pe-c.f2 { background: color-mix(in srgb, #E8506E 42%, var(--s1)); }
+.pe-c.f3 { background: color-mix(in srgb, #E8506E 62%, var(--s1)); }
+.pe-log .fld + .fld { margin-top: 14px; }
+.pe-c.f4 { background: #E8506E; color: #111; border-color: #E8506E; }
+.pe-c.est { border: 2px dashed color-mix(in srgb, #E8506E 70%, var(--line)); }
+.pe-c.now { outline: 2px solid var(--acc); outline-offset: 1px; }
+.pe-c.sel { box-shadow: 0 0 0 3px var(--acc); }
+.pe-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.pe-key .pe-c { display: inline-block; width: 16px; min-height: 16px; height: 16px; border-radius: 4px; vertical-align: middle; margin-right: 4px; cursor: default; }
+.pe-key span { white-space: nowrap; display: inline-flex; align-items: center; }
