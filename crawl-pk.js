@@ -505,7 +505,8 @@ window.NMCrawlPk = function (C) {
     const inEv = root.id === "cr-ev";
     $$("[data-pk]", root).forEach((b) => b.onclick = () => {
       const a = b.dataset.pk, r = st(), after = () => { C.repaint?.(); if (r.pk) inEv ? keep() : render(true); };
-      if (a.startsWith("st_")) { addPt(a.slice(3)); C.hud(); if (r.pk?.t === "stats") render(); else { C.repaint?.(); if (r.pk) render(true); } return; }
+      if (a.startsWith("st_")) { addPt(a.slice(3)); C.hud(); if (r.pk?.t === "stats") { if (!inEv) C.repaint?.(); keep(); } else // v182: stats card stays put after +1
+        { C.repaint?.(); if (r.pk) render(true); } return; }
       if (/^ch[mwx]_/.test(a)) { charm(a[2], a.slice(4)); after(); return; }
       if (a === "trd") { trade(); after(); return; }
       if (a.startsWith("ru_")) { polish(a.slice(3)); after(); return; }
