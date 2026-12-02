@@ -1165,6 +1165,7 @@ a.btn.primary { color: #141006; }
 .cr-tri .cr-spr { width: 100%; height: 100%; }
 .cr-tri i { position: absolute; right: 2px; bottom: 2px; font-style: normal; font-size: .72rem; padding: 0 5px; border-radius: 8px; background: rgba(0,0,0,.65); color: #fff; }
 .bw-b.foe { z-index: 4; overflow: visible; }
+.bw-b.foe::after { display: none; } .bw-b.foe > .cr-foe { z-index: 1; } /* v184: the popped-bubble mark was drawn on top of enemy faces */
 .bw-b.foe > .gb-splat { opacity: 0; animation: none; } /* v183: no goo showing through a live enemy; it comes back once beaten */
 .bw-b.foe > .gb-splat::before, .bw-b.foe > .gb-splat::after { animation: none; }
 .cr-foe { position: absolute; left: -30%; right: -30%; bottom: 8%; aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
