@@ -65,13 +65,30 @@ const used = () => all().filter((p) => T().use[p[0]]);
 
 // ---- logging ----
 let pop = null, popT = 0;
+// v186: forgiving taps. The count on the button updates right away, a second tap on the same one within a few seconds
+// is treated as a fat-finger (no double count), and the pop has Cancel plus a -/+ to fix today's count.
+const cnt = (k) => T().log.filter((e) => e.k === k && e.d === today()).length;
+function badge(k) {
+  const n = cnt(k);
+  $$(`[data-trk="${k}"]`).forEach((b) => { let i = b.querySelector("i"); if (!n) { i?.remove(); return; } if (!i) { i = document.createElement("i"); b.appendChild(i); } i.textContent = n; });
+  $$(`[data-tfix-n="${k}"]`).forEach((x) => x.textContent = n); $$(`[data-tfix="${k}"][data-by="-1"]`).forEach((x) => x.disabled = !n);
+}
+function hit(k) { $$(`[data-trk="${k}"]`).forEach((b) => { b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit"); }); }
+function bump(k, by) { // fix today's count: + adds one now, - removes today's latest
+  const L = T().log;
+  if (by > 0) { L.push({ k, at: Date.now(), d: today(), a: {}, fix: 1 }); }
+  else { for (let i = L.length - 1; i >= 0; i--) if (L[i].k === k && L[i].d === today()) { L.splice(i, 1); break; } }
+  save(); badge(k);
+}
 function log(k) {
   const p = def(k); if (!p) return;
+  const L0 = T().log, last = L0[L0.length - 1];
+  if (last && last.k === k && !last.auto && Date.now() - last.at < 3000) { hit(k); showPop(last, true); return; } // double tap: don't count twice
   const e = { k, at: Date.now(), d: today(), a: {} }; const L = T().log; L.push(e); if (L.length > LOG_MAX) L.splice(0, L.length - LOG_MAX);
   const tk = H.taskFor("trk:" + k); if (tk) H.doneTask(tk);
-  save(); showPop(e);
+  save(); badge(k); hit(k); showPop(e);
 }
-function showPop(e) {
+function showPop(e, dup) {
   const p = def(e.k);
   const nN = e.k === "sleep" ? H.nightN?.() || 0 : 0; if (nN) { if (e.a.wake == null) e.a.wake = 1; const Wy = H.nightWhy?.() || []; if (Wy.includes("pain") && e.a.pain == null) e.a.pain = 1; if (Wy.includes("pee") && e.a.bath == null) e.a.bath = 1; save(); } // v185: Can't sleep taps pre-fill this
  hidePop(); document.getElementById("toast")?.classList.remove("on");
@@ -80,11 +97,12 @@ function showPop(e) {
   const sc = p[5] ? `<div class="trk-sc" role="radiogroup" aria-label="${esc(p[2])}, 1 to 5">${p[5].map((l, i) => `<button type="button" role="radio" aria-checked="false" data-tv="${i + 1}" class="tv${p[0] === "stress" ? " st" : ""}" style="--tv:${i}"><b>${i + 1}</b><span>${esc(l)}</span></button>`).join("")}</div>` : "";
   const isOff = e.k === "off";
   const offH = isOff ? `<div class="trk-mi trk-off"><span class="sm">What's off? <span class="muted">Tap any. Optional.</span></span><div class="chips">${OFF.map(([k, l]) => `<button type="button" aria-pressed="${!!e.s?.includes(k)}" data-toff="${k}">${esc(l)}</button>`).join("")}</div><span class="sm">How bad?</span><div class="chips trk-sev" role="radiogroup" aria-label="How bad">${SEV.map((l, i) => `<button type="button" role="radio" aria-checked="${e.sev === i + 1}" data-tsev="${i + 1}"><b>${l}</b><span>${SEVL[i]}</span></button>`).join("")}</div><p class="trk-flag sm" aria-live="polite"></p></div>` : "";
-  pop.innerHTML = `<p><b>${esc(p[2])}</b> ${p[5] ? (p[0] === "sleep" ? "last night?" : "right now?") : `logged, ${esc(tm(e.at))}.`}</p>${sc}${p[3].map(([q, l]) => `<div class="trk-q"><span>${esc(l)}</span><span class="yn">${yn("tq-" + q, e.a[q] ?? null)}</span></div>`).join("")}${nN ? `<p class="sm muted">From Can't sleep: up ${nN === 1 ? "once" : nN + " times"} last night.</p>` : ""}${offH}${mi.length ? `<div class="trk-mi"><span class="sm">Which ones? <span class="muted">Optional.</span></span><div class="chips">${mi.map((x) => `<button type="button" aria-pressed="false" data-tmi="${esc(x.id)}">${esc(x.l)}</button>`).join("")}</div></div>` : ""}<div class="cta-row"><button class="btn ghost sm" data-tp="undo">Undo</button><button class="btn primary sm" data-tp="ok">${p[3].length ? "Done" : "OK"}</button></div>`;
+  pop.innerHTML = `<p><b>${esc(p[2])}</b> ${p[5] ? (p[0] === "sleep" ? "last night?" : "right now?") : `logged, ${esc(tm(e.at))}.`}</p>${sc}${p[3].map(([q, l]) => `<div class="trk-q"><span>${esc(l)}</span><span class="yn">${yn("tq-" + q, e.a[q] ?? null)}</span></div>`).join("")}${nN ? `<p class="sm muted">From Can't sleep: up ${nN === 1 ? "once" : nN + " times"} last night.</p>` : ""}${offH}${mi.length ? `<div class="trk-mi"><span class="sm">Which ones? <span class="muted">Optional.</span></span><div class="chips">${mi.map((x) => `<button type="button" aria-pressed="false" data-tmi="${esc(x.id)}">${esc(x.l)}</button>`).join("")}</div></div>` : ""}${dup ? `<p class="sm trk-dup">Already counted a second ago, so that tap didn't add another.</p>` : ""}<div class="trk-cnt"><span class="sm">Today: <b data-tfix-n="${e.k}">${cnt(e.k)}</b></span><button type="button" class="btn ghost" data-tp="minus" aria-label="One fewer today">−</button><button type="button" class="btn ghost" data-tp="plus" aria-label="One more today">+</button></div><div class="cta-row"><button class="btn ghost" data-tp="undo">${dup ? "Cancel the first one too" : "Cancel, tapped by mistake"}</button><button class="btn primary" data-tp="ok">${p[3].length ? "Done" : "OK"}</button></div>`;
   document.body.appendChild(pop);
   pop.onclick = (ev) => {
     clearTimeout(popT); const b = ev.target.closest("button"); if (!b) return;
-    if (b.dataset.tp === "undo") { const L = T().log, i = L.indexOf(e); if (i >= 0) L.splice(i, 1); save(); hidePop(); toast("Removed."); H.render(); return; }
+    if (b.dataset.tp === "undo") { const L = T().log, i = L.indexOf(e); if (i >= 0) L.splice(i, 1); save(); hidePop(); toast("Canceled. Not counted."); H.render(); return; }
+    if (b.dataset.tp === "minus" || b.dataset.tp === "plus") { bump(e.k, b.dataset.tp === "plus" ? 1 : -1); if (!T().log.includes(e)) { const u = pop.querySelector('[data-tp="undo"]'); if (u) u.disabled = true; } popT = setTimeout(() => { hidePop(); H.render(); }, 10000); return; }
     if (b.dataset.tp === "ok") { hidePop(); H.render(); return; }
     if (b.dataset.toff) { const k = b.dataset.toff; e.s ||= []; const j = e.s.indexOf(k); if (j >= 0) e.s.splice(j, 1); else e.s.push(k); save(); b.setAttribute("aria-pressed", j < 0); offNote(e); popT = setTimeout(() => { hidePop(); H.render(); }, 25000); return; }
     if (b.dataset.tsev) { const v = +b.dataset.tsev; e.sev = e.sev === v ? undefined : v; save(); $$("[data-tsev]", pop).forEach((x) => x.setAttribute("aria-checked", e.sev === +x.dataset.tsev)); offNote(e); popT = setTimeout(() => { hidePop(); H.render(); }, 25000); return; }
@@ -94,7 +112,7 @@ function showPop(e) {
     if (b.dataset.yn) { const q = b.dataset.yn.slice(3), v = +b.dataset.v; e.a[q] = e.a[q] === v ? undefined : v; save(); $$(`[data-yn="${b.dataset.yn}"]`, pop).forEach((x) => x.setAttribute("aria-pressed", e.a[q] === +x.dataset.v)); }
   };
   if (isOff) offNote(e);
-  popT = setTimeout(() => { hidePop(); H.render(); }, p[5] || isOff ? 25000 : p[3].length || mi.length ? 15000 : 4000);
+  popT = setTimeout(() => { hidePop(); H.render(); }, p[5] || isOff ? 25000 : p[3].length || mi.length ? 15000 : 9000);
 }
 function offNote(e) { // the 911 line when it's bad, plus any gentle flag this log just tipped over
   const el = pop && $(".trk-flag", pop); if (!el) return;
@@ -134,7 +152,7 @@ function todayRow() {
   if (!on() || !T().today || !used().length) return "";
   return `<section class="trk-today" aria-label="Quick log"><div class="t3-h"><h2>Quick log</h2><button class="btn ghost sm" data-go-trk>Patterns</button></div>${row()}</section>`;
 }
-function bind(m) { $$("[data-trk]", m).forEach((b) => b.onclick = () => log(b.dataset.trk)); }
+function bind(m) { $$("[data-trk]", m).forEach((b) => b.onclick = () => log(b.dataset.trk)); $$("[data-tfix]", m).forEach((b) => b.onclick = () => { const k = b.dataset.tfix; bump(k, +b.dataset.by); toast(+b.dataset.by > 0 ? "Added one." : "Took one off."); if (m.querySelector(".trk-fixf")) { H.render(); document.querySelector(`[data-tfix="${k}"][data-by="${b.dataset.by}"]:not([disabled])`)?.focus({ preventScroll: true }); } }); $$(".trk-fixf", m).forEach((d) => d.ontoggle = () => { fixOpen = d.open; }); }
 
 // ---- yes/no questions after a rough check-in ----
 const SETS = {
@@ -279,7 +297,7 @@ function lines(from) { // doctor summary
 }
 
 // ---- Trackers screen ----
-let addOpen = false;
+let addOpen = false, fixOpen = false;
 function view() {
   const t = T(), sh = sleepHours(14);
   const chip = (id, v, l) => `<button role="radio" aria-checked="${v}" data-tset="${id}">${l}</button>`;
@@ -292,7 +310,8 @@ function view() {
       <div class="trk-pick">${all().map((p) => `<button class="trk-b sm" aria-pressed="${!!t.use[p[0]]}" data-tuse="${p[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[p[0]] || I.dot}</svg><span>${esc(p[1])}</span></button>`).join("")}<button class="trk-b sm add" id="trk-add" aria-expanded="${addOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Your own</span></button></div>
       ${addOpen ? `<form class="mic-row trk-addf" id="trk-addf"><input id="trk-name" maxlength="20" placeholder="Like: Headache, Spasm, Pregabalin" autocomplete="off"><button class="btn primary">Add</button></form>` : ""}
     </section>
-    ${U.length ? `<section class="pn-wrap"><h2>Log it</h2>${row()}</section>` : ""}
+    ${U.length ? `<section class="pn-wrap"><h2>Log it</h2>${row()}</section>
+    <details class="fold trk-fixf"${fixOpen ? " open" : ""}><summary><b>Fix today's counts</b><span class="muted sm">Counted something by accident? Take it off here.</span></summary><ul class="trk-fix">${U.map((p) => `<li><span>${esc(p[1])}</span><b data-tfix-n="${p[0]}">${cnt(p[0])}</b><button type="button" class="btn ghost" data-tfix="${p[0]}" data-by="-1"${cnt(p[0]) ? "" : " disabled"} aria-label="One fewer ${esc(p[1])} today">−</button><button type="button" class="btn ghost" data-tfix="${p[0]}" data-by="1" aria-label="One more ${esc(p[1])} today">+</button></li>`).join("")}</ul></details>` : ""}
     <div class="fld"><span>Show Quick log on Today</span><div class="chips" role="radiogroup" aria-label="Show on Today">${chip("today1", !!t.today, "Yes")}${chip("today0", !t.today, "No")}</div></div>
     <div class="fld"><span>Yes/no questions after a rough check-in</span><div class="chips" role="radiogroup" aria-label="Yes/no questions">${chip("ask1", !!t.ask, "Yes")}${chip("ask0", !t.ask, "No")}</div></div>
     ${U.some((p) => p[4]) ? `<section class="pn-wrap"><h2>Link to your list</h2><p class="muted sm">Adds a daily task. Checking it off logs the tracker, and logging the tracker checks it off.</p><div class="cta-row">${U.filter((p) => p[4]).map((p) => H.taskFor("trk:" + p[0]) ? `<span class="muted sm">${esc(p[4])}: on your list</span>` : `<button class="btn ghost sm" data-tlink="${p[0]}">Add "${esc(p[4])}"</button>`).join("")}</div></section>` : ""}

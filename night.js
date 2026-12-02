@@ -66,7 +66,7 @@ function view() {
       <div class="cta-row"><button class="btn primary" data-nt="log">I'm up now</button><button class="btn ghost" data-guide="sleep">Sleep guide</button></div>
       <p class="muted fine">Wake-ups also show in your Sleep tracker and its patterns. Saved on this phone only. Not medical advice.</p>`;
   }
-  const W = e.why || [], tips = W.length ? W.map((w) => `<div class="nt-tip"><h3>${esc(WL[w])}</h3><ul>${TIP[w].map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${w === "pain" ? `<button class="btn ghost sm" data-go-pf>Pain finder</button>` : ""}</div>`).join("") : "";
+  const W = (e.why || []).filter((w) => TIP[w]), tips = W.length ? W.map((w) => `<div class="nt-tip"><h3>${esc(WL[w])}</h3><ul>${TIP[w].map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${w === "pain" ? `<button class="btn ghost sm" data-go-pf>Pain finder</button>` : ""}</div>`).join("") : "";
   return `<section class="nt">
     <p class="eyebrow">Can't sleep</p>
     <h1>Noted. You're up.</h1>

@@ -2285,3 +2285,17 @@ body[data-view="night"] { --bg: #06070A; --s1: #0D0F14; --s2: #141720; --s3: #1C
 .nt-go .btn { flex: 1 1 140px; }
 .nt-src a { color: var(--mu); }
 .nt-strip + .sr-intro { margin-top: 4px; }
+/* v186: forgiving tracker taps */
+.trk-b.hit { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); animation: trkHit .5s ease-out; }
+@keyframes trkHit { 0% { transform: scale(.94); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .trk-b.hit { animation: none; } }
+.trk-cnt { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.trk-cnt span { flex: 1; }
+.trk-cnt .btn, .trk-fix .btn { min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 1.2rem; font-weight: 800; }
+.trk-pop .cta-row .btn { min-height: 44px; }
+.trk-dup { color: var(--acc); }
+.trk-fixf { margin: 10px 0; }
+.trk-fix { list-style: none; margin: 8px 0 0; padding: 0; }
+.trk-fix li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.trk-fix li span { flex: 1; }
+.trk-fix li b { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
