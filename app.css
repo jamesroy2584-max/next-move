@@ -2311,3 +2311,25 @@ body[data-view="night"] { --bg: #06070A; --s1: #0D0F14; --s2: #141720; --s3: #1C
 .rt-tw h2 [data-rt-rough], .rt-tw h2 .rt-rough-on { margin-left: auto; font-size: .85rem; }
 .rt-easy { margin-top: 6px; }
 .rt-clean .cta-row { margin-top: 12px; flex-wrap: wrap; }
+/* v189 money workout */
+.wk-card { margin-top: 14px; padding: 16px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); }
+.wk-card h2 { margin: 2px 0 6px; }
+.wk-nw { margin: 2px 0 4px; }
+.wk-nw.neg { color: var(--bad); }
+.wk-chart { margin: 10px 0 4px; }
+.wk-mi { list-style: none; margin: 10px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.wk-mi li { font-size: .85rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mu); }
+.wk-mi li.on { border-color: var(--good); color: var(--tx, inherit); }
+.wk-mi li.on::before { content: "\2713  "; color: var(--good); }
+.wk-mi li.nx { border-style: dashed; }
+.wk-mi li.nx::before { content: "Next: "; }
+.wk-one { margin: 6px 0; }
+.wk-lg { margin-top: 12px; }
+.wk-lg summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wk-lgl { margin: 4px 0 8px; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; }
+.wk-lgl p { margin: 2px 0 0; }
+.wk-row { display: grid; grid-template-columns: 1fr 7.5em 44px; gap: 6px; margin-bottom: 6px; align-items: center; }
+.wk-row.owe { grid-template-columns: 1fr 6.5em 4.5em 44px; }
+.wk-row input { min-width: 0; }
+.wk-cash { margin: 4px 0 0; }
+.wk-q { margin: 4px 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }

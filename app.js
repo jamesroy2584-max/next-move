@@ -3265,7 +3265,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 2, 2026 (188)";
+const APP_VER = "Dec 2, 2026 (189)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -3341,7 +3341,7 @@ const RT = window.NMRoutines({ $, $$, esc, isoOff, save, toast, render: () => re
   bindGuideLinks: (m) => bindGuideLinks(m), openGuide: (id) => { guideFrom = view; guideId = id; go("guide"); }, openRemind: (t) => openRemind(t), cal: (t, st) => calPieces(t, st), icsEvent, icsFold, IS_ANDROID });
 const { vFit, bFit, fitCard, leave: fitLeave } = NMF, fitTaskDone = (k) => NMF.taskDone(k);
 function openFitAt(o) { NMF.open(o); openFit(); }
-const { vMoney, bMoney, bdCard, bEdBind, bAct } = window.NMBudget({ $, $$, esc, uid, isoOff, save, render, toast, confirmBox, S: () => S, guide: (id) => { guideFrom = "money"; guideId = id; go("guide"); } });
+const { vMoney, bMoney, bdCard, bEdBind, bAct } = window.NMBudget({ $, $$, esc, uid, isoOff, save, render, toast, confirmBox, S: () => S, rt: () => RT, guide: (id) => { guideFrom = "money"; guideId = id; go("guide"); } });
 bEdBind(); dtEdBind(); clkBind(); gsEdBind(); clkApplySkin();
 if (view === "sitrep" && planFresh()) view = "brief";
 applyTs(); applyTheme(); render(); keepAsk(); NMHX.wxFetch();

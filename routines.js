@@ -10,7 +10,7 @@ const today = () => H.isoOff(0);
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], DOWL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MISS_MIN = 360; // 6 hours past its time and not done = missed for today
 
-const GRP = [["am", "Morning"], ["food", "Food and water"], ["body", "Body care"], ["meds", "Meds"], ["home", "Home"], ["eve", "Evening"]];
+const GRP = [["am", "Morning"], ["food", "Food and water"], ["body", "Body care"], ["meds", "Meds"], ["home", "Home"], ["eve", "Evening"], ["money", "Money workout"]];
 // key, group, title, time, minutes, effort, category, guide, tracker, days (null = every day), steps, importance
 // Which built-in tracker each routine feeds when checked off (meds, water, and the like use trk instead)
 const AK = { bed: "tidy", tidy: "tidy", dishes: "tidy", trash: "tidy", laundry: "tidy", sheets: "tidy", counters: "tidy" };
@@ -86,6 +86,17 @@ const CLEAN = [
 ].map(([k, g, title, hh, mins, eff, r, x, steps, easy, guide]) => { const wk = Array.isArray(r), it = { k, g, title, at: String(hh).padStart(2, "0") + ":00", mins, eff, cat: "home", guide, trk: null, dow: wk ? r : null, rep: wk ? 1 : r, steps: easy ? steps + "\n\nEasier way:\n" + easy : steps, plain: steps, easy, imp: 1, ak: "tidy" };
   if (!wk) { if (r === 365) it.mon = x; else it.off = x; } return it; });
 CAT.push(...CLEAN);
+/* v189: the money workout. Four check-ins that pair with the Money tab: a weekly look, a monthly money date, a quarterly raise, a yearly review.
+   Same tuple as CLEAN: [k, title, hour, mins, eff, dow-array or repeat days, off days or month index, steps, easier way, guide]. */
+const MONEY = [
+  ["mwk", "Money minute", 18, 5, 1, [0], 0, "Open Money and update the balance\nLook at safe to spend\nAnything due this week? Mark it paid\nThat's it", "Just opening Money and looking counts", "mondate"],
+  ["mdate", "Money date", 19, 30, 2, 30, 5, "Do it together if you share money\nIn Money, tap Money date\nUpdate what you own and what you owe\nTalk through the five questions\nPick one step for this month", "One phone, on the couch\nSkip any question. Numbers first, talk another night is fine", "mondate"],
+  ["mqtr", "Raise the rate", 19, 15, 1, 90, 45, "Raise automatic saving or retirement by 1%\nCancel one subscription nobody uses\nCheck fund fees (the expense ratio). Lower is better", "Any one of these counts", "monrich"],
+  ["myr", "Money year check", 19, 45, 2, 365, 0, "Free credit reports at AnnualCreditReport.com\nShop the car and home insurance\nCheck the beneficiaries on retirement accounts and life insurance\nPlan this year's IRA contributions (due by Tax Day next year)\nOn benefits? Report income or savings changes they ask about\nUpdate this year's bill and income amounts in Money", "Split it over a few nights\nOne item a week in January works too", "monrich"],
+].map(([k, title, hh, mins, eff, r, x, steps, easy, guide]) => { const wk = Array.isArray(r), it = { k, g: "money", title, at: String(hh).padStart(2, "0") + ":00", mins, eff, cat: "money", guide, trk: null, dow: wk ? r : null, rep: wk ? 1 : r, steps: easy ? steps + "\n\nEasier way:\n" + easy : steps, plain: steps, easy, imp: 2, ak: null };
+  if (!wk) { if (r === 365) it.mon = x; else it.off = x; } return it; });
+CAT.push(...MONEY);
+const MONEY_K = MONEY.map((x) => x.k);
 const REPN = { 30: "Once a month", 90: "Every 3 months", 180: "Every 6 months" };
 const repTxt = (it) => it.mon != null ? "Every " + MON[it.mon] : REPN[it.rep] || "Repeats";
 const dShort = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" }); };
@@ -99,7 +110,7 @@ const PACKS = [
   ["full", "A full day", "Meals, water, dressed, shower, dishes, and the floor.", ["up", "medsam", "teetham", "dress", "breakfast", "wateram", "lunch", "watermid", "dinner", "shower", "dishes", "tomorrow", "teethpm", "bedtime"]],
 ];
 // Guide page button: guide id -> the entries it turns on
-const GUIDE_RT = { careteeth: ["teetham", "teethpm"], caremeds: ["medsam"], careeat: ["breakfast", "lunch", "dinner"], carewater: ["wateram", "watermid"], carebathe: ["shower"], caredress: ["dress"], caregroom: ["groom"], caretoilet: ["toilet"], carekitchen: ["dishes"], carelaundry: ["laundry"], cleanbath: ["ctue"], cleankitchen: ["cwed"], cleanlow: ["tidy"], coachmorning: ["up"], coachevening: ["tomorrow"], sleep: ["bedtime"], mess: ["tidy"] };
+const GUIDE_RT = { mondate: ["mwk", "mdate", "mqtr", "myr"], monrich: ["mqtr", "myr"], careteeth: ["teetham", "teethpm"], caremeds: ["medsam"], careeat: ["breakfast", "lunch", "dinner"], carewater: ["wateram", "watermid"], carebathe: ["shower"], caredress: ["dress"], caregroom: ["groom"], caretoilet: ["toilet"], carekitchen: ["dishes"], carelaundry: ["laundry"], cleanbath: ["ctue"], cleankitchen: ["cwed"], cleanlow: ["tidy"], coachmorning: ["up"], coachevening: ["tomorrow"], sleep: ["bedtime"], mess: ["tidy"] };
 const KINDS = [["dog", "Dog"], ["cat", "Cat"], ["fish", "Fish"], ["bird", "Bird"], ["small", "Rabbit or small pet"], ["reptile", "Reptile"], ["other", "Other"]];
 
 /* ---- pets ---- */
@@ -196,7 +207,7 @@ function rest(t, quiet) {
 }
 function unrest(t) { const L = t.log || [], i = L.findIndex((a) => a.a === "rest" && a.d === today()); if (i < 0) return; L.splice(i, 1); t.due = today(); H.save(); H.render(); }
 // Rough day rests the chores. Meds, food, water, teeth, bed, and pet care stay on.
-const roughOk = (t) => { if (!t.rt || t.imp >= 3) return false; if (/^p:/.test(t.rt)) return /:(walk|habitat|tank)$/.test(t.rt); return t.cat === "home" && t.rt !== "bed"; };
+const roughOk = (t) => { if (!t.rt || t.imp >= 3) return false; if (/^p:/.test(t.rt)) return /:(walk|habitat|tank)$/.test(t.rt); return (t.cat === "home" || t.cat === "money") && t.rt !== "bed"; };
 const roughList = () => todays().filter((t) => roughOk(t) && !doneOn(t, today()) && !restOn(t, today()));
 function rough() {
   const L = roughList(); L.forEach((t) => rest(t, true)); R().rough = today(); H.save(); H.render();
@@ -384,7 +395,7 @@ const gCard = () => `<section class="share-box rt-gbox"><div><h2>Daily routines<
 function lines(from) { // doctor summary: self-care routines without their own tracker
   const out = [], n = Math.round((new Date(today() + "T00:00") - new Date(from + "T00:00")) / 864e5) + 1;
   let D = 0, Sc = 0, Rn = 0;
-  for (const t of tasks()) { for (let i = 0; i < n; i++) if (restOn(t, H.isoOff(-i))) Rn++; if (t.rep > 1 || CLEAN.some((x) => x.k === t.rt)) continue; const [d, s] = record(t, n); if (!s) continue; D += d; Sc += s; if (!t.trk && !(t.rt || "").startsWith("p:")) out.push(`${t.title}: ${d} of ${s} days.`); }
+  for (const t of tasks()) { for (let i = 0; i < n; i++) if (restOn(t, H.isoOff(-i))) Rn++; if (t.rep > 1 || t.cat === "money" || CLEAN.some((x) => x.k === t.rt)) continue; const [d, s] = record(t, n); if (!s) continue; D += d; Sc += s; if (!t.trk && !(t.rt || "").startsWith("p:")) out.push(`${t.title}: ${d} of ${s} days.`); }
   if (!Sc) return [];
   return ["", "Daily routines (self-reported check-offs):", `- All routines together: ${Math.round(D / Sc * 100)}% done (${D} of ${Sc}).`, ...(Rn ? [`- Rested on purpose (Not today or Rough day): ${Rn}, not counted as missed.`] : []), ...out.map((x) => "- " + x)];
 }
@@ -393,5 +404,8 @@ const listTag = (t) => { const c = calState(t); return c === "on" ? "On your cal
 const walk141 = () => { const r = R(); if (r.w141) return; r.w141 = true; r.pets.filter((p) => p.kind === "dog").forEach((p) => turnOn(`p:${p.id}:walk`, true)); H.save(); };
 const tidyHook = () => { try { walk141(); } catch (_) {} try { tidy(); } catch (_) {} };
 const akOf = (t) => { if (!t?.rt) return undefined; const it = item(t.rt); return it ? it.ak ?? null : /^p:/.test(t.rt) ? (/:walk$/.test(t.rt) ? "move" : null) : undefined; };
-return { akOf, rest, restOn, view, bView, todayCard, bindRows, guideBox, gCard, lines, covers, missed, tidy: tidyHook, remKey, calState, listTag, daysTxt, todays, doneOn, tasks, icsAll, startOf };
+const moneyOn = () => MONEY_K.filter((k) => taskOf(k)).length;
+const moneyAll = (on) => { if (on) MONEY_K.forEach((k) => turnOn(k, true)); else S().tasks = S().tasks.filter((t) => !MONEY_K.includes(t.rt)); H.save(); };
+const moneyDue = () => { const t = taskOf("mdate"); return t ? t.due : null; };
+return { moneyOn, moneyAll, moneyDue, akOf, rest, restOn, view, bView, todayCard, bindRows, guideBox, gCard, lines, covers, missed, tidy: tidyHook, remKey, calState, listTag, daysTxt, todays, doneOn, tasks, icsAll, startOf };
 };

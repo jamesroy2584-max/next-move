@@ -9,6 +9,7 @@ const BPER = [["day", "Per day"], ["week", "Per week"], ["month", "Per month"]];
 const BCAT = [["home", "Housing"], ["util", "Utilities"], ["car", "Car & gas"], ["ins", "Insurance"], ["med", "Medical"], ["food", "Groceries"], ["debt", "Debt"], ["subs", "Subscriptions"], ["pet", "Pets"], ["other", "Other"]];
 const BMO = { week: 52 / 12, "2wk": 26 / 12, semi: 2, month: 1, quarter: 1 / 3, year: 1 / 12, once: 0 };
 const BH = 60; // forecast days
+let WK = null;
 const bud = () => { H.S().bud ||= {}; const b = H.S().bud; b.acct ||= []; b.inc ||= []; b.bills ||= []; b.pots ||= []; b.goals ||= []; b.log ||= []; return b; };
 const money = (n, c) => { const v = Math.round((+n || 0) * 100) / 100; return (v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: c === 0 ? 0 : 2, maximumFractionDigits: c === 0 ? 0 : 2 }); };
 const money0 = (n) => money(n, Math.abs(n) >= 1000 ? 0 : 2);
@@ -189,6 +190,7 @@ function vMoney() {
     <div class="cta-row bd-acts"><button class="btn ghost" data-bd-spend="">Log spending</button><button class="btn ghost" id="bd-what">Can I afford it?</button><button class="btn ghost" data-bd-new="bill">Add bill</button><button class="btn ghost" data-bd-new="inc">Add income</button></div>
     ${bWhatBox(c)}
     ${bStepCard(c, r)}
+    ${WK ? WK.card(c, r) : ""}
     <section class="also"><h2>Due now</h2>${due.length ? `<ul class="bd-list">${due.map((e) => `<li class="bd-row ${e.late ? "late" : ""}"><span class="bd-n">${esc(bIn(bDays(t, e.due)))}</span><span class="bd-b"><b>${esc(e.it.name)}</b><span class="muted sm">${money(e.amt)}${e.it.end && e.due === e.it.end ? " · last payment" : ""}${e.it.auto ? " · autopay" : ""}</span></span><button class="btn sm ${e.late ? "primary" : "ghost"}" data-bd-paid="${esc(e.it.id)}" data-bd-due="${esc(e.due)}">Paid</button></li>`).join("")}</ul>` : `<p class="muted">Nothing due in the next 7 days.</p>`}</section>
     <section class="also"><h2>Coming up</h2>${up.length ? `<ul class="bd-list sm">${up.map((e) => `<li class="bd-row ${e.k}"><span class="bd-n">${esc(bFmt(e.d))}</span><span class="bd-b"><b>${esc(e.it.name)}</b></span><span class="bd-amt">${e.k === "inc" ? "+" : "−"}${money(e.amt)}</span>${e.k === "inc" && e.d <= bAdd(t, 7) ? `<button class="btn sm ghost" data-bd-got="${esc(e.it.id)}">Got it</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted">Nothing else in the next 30 days.</p>`}</section>
     <section class="also"><h2>The next ${BH} days</h2>${bChart(c)}<p class="muted fine">Starts from what's available now, adds income, takes out bills, treats, slush, and goal savings on schedule.</p></section>
@@ -338,6 +340,7 @@ function bMoney(m) {
     save(); render(); toast(`${it.name} added${a ? ` to ${a.name}` : ""}. Update the balance if the bank shows something different.`, () => { H.S().bud = JSON.parse(copy); save(); render(); });
   });
   $$("[data-bd-act]", m).forEach((x) => x.onclick = () => bAct(x.dataset.bdAct));
+  WK && WK.bind(m);
   $$("[data-bd-guide]", m).forEach((x) => x.onclick = () => H.guide && H.guide(x.dataset.bdGuide));
   $$("[data-bd-save]", m).forEach((x) => x.onclick = () => { const g = b.goals.find((y) => y.id === x.dataset.bdSave); if (g) bEdit("goal", g); });
   const w = $("#bd-what", m); if (w) w.onclick = () => { bWhat = bWhat === "" ? "0" : ""; render(); setTimeout(() => $("#bd-wv")?.select(), 30); };
@@ -347,6 +350,7 @@ function bMoney(m) {
 }
 
 function bAct(a) {
+  if (a === "date") return WK && WK.dateOpen();
   const b = bud(), c = bCalc(), r = bRec(c);
   const byM = (left, mo) => mo > 0 ? bMonths(c.t, Math.max(1, Math.ceil(left / mo))) : "";
   if (a === "cushion") return r.cush ? bEdit("goal", r.cush) : bEdit("goal", null, { name: "Emergency cushion", kind: "cushion", target: r.starter, saved: 0, by: byM(r.starter, r.cushMo) });
@@ -380,5 +384,6 @@ function bdCard() {
   if (c.low.v < 0) parts.push(`Money runs short around ${esc(bFmt(c.low.d))}.`);
   return `<section class="also dt-card bd-card"><h2>Money</h2><p>${parts.join(" ")} Safe to spend: ${money0(c.safe)}.</p><div class="cta-row"><button class="btn ghost" data-go-money>Open Money</button></div></section>`;
 }
+WK = window.NMWealth ? window.NMWealth({ ...H, bud, bCalc, bRec, money, money0, bFmt, bD, bDays, bBalOpen }) : null;
 return { vMoney, bMoney, bdCard, bEdBind, bAct };
 };
