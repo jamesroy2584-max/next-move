@@ -2159,7 +2159,7 @@ function bindActs(m) {
     else if (a === "edit") openEditor(t);
     else if (a === "done") complete(t);
     else if (a === "skip") skip(t);
-    else if (a === "start" && t.fit) openFitAt(t.fit === "plan" ? { plan: true, cat: "" } : t.fit === "check" ? { check: true } : { ex: t.fit.slice(3) });
+    else if (a === "start" && t.fit) openFitAt(t.fit === "plan" ? { plan: true, cat: "" } : t.fit === "check" ? { check: true } : t.fit === "week" ? { week: true } : { ex: t.fit.slice(3) });
     else if (a === "start" && t.toy) toyStart(t);
     else if (a === "start") openFocus(t);
     else if (a === "remind") openRemind(t);
@@ -3265,7 +3265,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 2, 2026 (190)";
+const APP_VER = "Dec 2, 2026 (191)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);

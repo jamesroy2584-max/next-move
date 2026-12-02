@@ -96,6 +96,11 @@ const EX = [
   ["proneT", "pt", "Face-down T raise", "r", 3, 10, "bed", "Face down, forehead on a towel roll, arms straight out at shoulder height, palms down. Lift your arms a few inches. Pause, lower slowly.", "Bend the elbows a little, or lift one arm.", "Lead with the shoulder blades. Neck relaxed."],
   ["proneI", "pt", "Face-down I raise", "r", 2, 8, "bed", "Face down, forehead on a towel roll, arms by your sides, palms up. Draw your shoulder blades down and lift your hands a few inches. Pause, lower slowly.", "Smaller lift.", "No shrugging."],
   ["cwalk", "cardio", "Easy walk", "h", 1, 600, "stand", "Walk at a pace where you can still talk. Inside or somewhere cool counts.", "Shorter walk.", "Cane if you use one. Turn back before you're tired."],
+  ["curlup", "body", "Curl-up", "r", 3, 10, "bed", "On your back, knees bent, feet flat. Hands on your thighs. Breathe out and curl your head and shoulders up until your hands reach your knees, then lower slowly.", "Smaller curl, hands stay on your thighs.", "Chin off your chest. Stop if your neck or low back complains."],
+  ["lunge", "body", "Reverse lunge", "rs", 2, 8, "stand", "Stand tall. Step one foot back and bend both knees until the back knee is a few inches off the floor. Push through the front heel to stand. Switch sides.", "Shallower, or hold a counter (that's the split squat).", "Front knee tracks over your toes. Skip if your knees hurt."],
+  ["sideplank", "body", "Side plank", "hs", 2, 15, "floor", "Lie on your side, elbow under your shoulder, knees bent or legs straight. Lift your hips so you're in a straight line and hold. Switch sides.", "Knees bent and on the floor.", "Stop if your shoulder hurts."],
+  ["brisk", "cardio", "Brisk walk", "h", 1, 600, "stand", "Walk fast enough that talking takes effort but you can still do it. Swing your arms.", "Easy walk instead.", "Somewhere cool and flat. Turn back before you're tired."],
+  ["runwalk", "cardio", "Walk-run intervals", "h", 6, 45, "stand", "Jog easy for the timer, then walk during the rest. A jog is barely faster than a walk; that's fine. Each set is one round.", "Shorter jogs, longer walks. Or brisk walk only.", "Good shoes, flat ground, somewhere cool. Stop for chest pain or dizziness."],
 ].map(([id, cat, name, type, sets, amt, pos, how, easy, watch]) => ({ id, cat, name, type, sets, amt, pos, how, easy, watch }));
 const exBy = (id) => EX.find((e) => e.id === id);
 const sided = (e) => e.type === "rs" || e.type === "hs";
@@ -120,6 +125,8 @@ const PROG = {
   stand: { name: "Standing strength", desc: "Legs, arms, and a little balance at the counter. Bridges on the bed.", A: [["sit2stand", 5, 2], ["wallpush", 6, 2], ["calf", 6, 2], ["bstand", 10, 5], ["bside", 5, 2]], B: [["bridge", 6, 2], ["bshift", 6, 2], ["bback", 5, 2], ["cmarch", 30, 15], ["mountain", 20, 5]] },
   yoga: { name: "Stretch & yoga", desc: "Slow holds in a chair and at the counter. Nothing on the floor.", A: [["mountain", 20, 5], ["scatcow", 4, 2], ["neck", 15, 5], ["ham", 15, 5], ["twist", 15, 5]], B: [["chest", 15, 5], ["sbend", 15, 5], ["fig4", 15, 5], ["warrior", 10, 5], ["sfold", 15, 5]] },
   pt: { name: "Lying down (PT-style)", desc: "Hips and upper back, all lying down. A firm bed works. Builds to the usual home-program 3 × 10.", setup: "A firm bed is fine. You don't need to get down on the floor. Have a rolled towel for your forehead on the face-down moves. Slow and small. Stop if anything hurts sharply. If a PT gave you a program, follow their numbers.", A: [["pbreath", 120, 30, 1], ["clam", 6, 2], ["sideer", 6, 2], ["sideab", 5, 2], ["bridge", 6, 2]], B: [["pbreath", 120, 30, 1], ["pretract", 6, 2], ["proneY", 6, 2], ["proneT", 6, 2], ["proneI", 5, 2]] },
+  body: { name: "Bodyweight strength", desc: "Squats, push-ups, lunges, and core on the floor. No gear. For a solid base.", setup: "Clear a little floor space, a mat or rug helps. Counter nearby for balance. Good form beats more reps.", A: [["squat", 12, 3], ["pushup", 6, 2], ["lunge", 6, 2], ["curlup", 10, 3], ["plank", 20, 10]], B: [["split", 8, 2], ["pushup", 6, 2], ["bridge", 12, 3], ["sideplank", 15, 5], ["calf", 15, 3]] },
+  run: { name: "Walk-run", desc: "Brisk walking with short jogs that grow each week. About 30 minutes.", setup: "Good shoes, flat ground, somewhere cool. Talk-test pace: if you can't speak a sentence, slow down. Rest timer is your walk break; set it to 90 seconds.", A: [["brisk", 300, 0, 1], ["runwalk", 45, 15], ["calf", 12, 3], ["ham", 20, 5, 1]], B: [["brisk", 300, 0, 1], ["runwalk", 45, 15], ["lunge", 6, 2], ["ham", 20, 5, 1]] },
   kb: { name: "Kettlebell", desc: "One light bell, a chair, and the floor or bed for bridges. No swings yet.", A: [["kbdead", 5, 1], ["kbgob", 5, 1], ["kbrow", 5, 1], ["kbhold", 15, 5], ["bridge", 6, 2]], B: [["kbdead", 5, 1], ["kbspress", 5, 1], ["kbcurl", 6, 2], ["sit2stand", 5, 2], ["calf", 6, 2]] },
 };
 const P_N = 12; // 4 weeks x 3 sessions
@@ -212,9 +219,11 @@ function vHome() {
     ${H.pain && H.pain() ? `<p class="fx-safe sm pn-fit">${H.pain()}</p>` : ""}
     ${H.heat && H.heat() ? `<p class="fx-safe sm hx-heatl"><b>Heat today.</b> ${esc(H.heat())} Move early or late, in a cool room, fan on.</p>` : ""}
     <details class="fx-safe sm"${fit().log.length ? "" : " open"}><summary><b>Go easy.</b> Stop for chest pain, dizziness, or new numbness.</summary><p>Mild effort is the goal. Heat-sensitive? Fan on, cold water, cool room. If symptoms flare from heat, stop and cool down. Not medical advice; your doctor or PT can tailor it.</p></details>
+    ${wkOnly && checks().length ? wkForm() : dueCard()}
     ${todayMove()}
     ${prog() ? vProg() : ""}
     ${L.length || prog()?.hist?.length ? calH() : ""}
+    ${bodyBox()}
     ${favs.length ? `<section class="fx-sec"><h2>Favorites</h2><ul class="fx-list">${favs.map(row).join("")}</ul></section>` : ""}
     <details class="fx-all fold" id="fx-all"${fAll || fCat || fNoFloor || fSeat ? " open" : ""}><summary><b>Browse all moves</b> <span class="muted sm">${EX.length} moves, filters${prog() ? "" : ", starter plans"}, fitness check</span></summary>
     ${CATS}
@@ -319,6 +328,8 @@ function vProg() {
 function bFit(m) {
   if (fChk) return bCheck(m);
   $$("[data-fxcheck]", m).forEach((b) => b.onclick = () => { fChk = { i: -1, a: {} }; render(); scrollTo(0, 0); });
+  bWeek(m);
+  $$("[data-fxevery]", m).forEach((b) => b.onclick = () => { fit().every = +b.dataset.fxevery; save(); paint(); toast(`Full check every ${fit().every} week${fit().every === 1 ? "" : "s"}. Weekly check-ins in between.`); });
   $("#fx-back", m) && ($("#fx-back", m).onclick = () => { leave(); H.back(); });
   const all = $("#fx-all", m); if (all) all.ontoggle = () => { fAll = all.open; };
   $$("[data-fxci]", m).forEach((b) => b.onclick = () => { leave(); H.checkin?.(); });
@@ -372,33 +383,52 @@ function calH() {
   const n = [...new Set([...days, ...pd])].filter((d) => d >= isoOff(-27)).length;
   return `<section class="fx-cal fx-sec"><h2>Last 4 weeks</h2><p class="muted sm">${n} active day${n === 1 ? "" : "s"}. <span class="fx-key on"></span> moved <span class="fx-key plan"></span> plan session</p><div class="fx-calg" aria-label="Activity calendar"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>${cells.join("")}</div></section>`;
 }
-// ---- Fitness check: 5 short self-tests that set your starting point and recheck every 4 weeks ----
-// Adapted for home use from CDC STEADI's chair stand and 4-stage balance tests. It's your own baseline, not a grade.
-const CHK_SRC = [["CDC: 30-second chair stand", "https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-30Sec-508.pdf"], ["CDC: 4-stage balance test", "https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-4Stage-508.pdf"]];
+// ---- Fitness check (v191): adapts to you. Everyone starts with the gentle tests; maxing one unlocks a harder version.
+// Gentle tests adapted for home use from CDC STEADI's chair stand and 4-stage balance tests. Harder tests follow common field tests
+// (timed squats, push-ups, curl-ups, sit-and-reach, a 3-minute step test). Body measurements and pulse are optional and stay on this phone.
+const CHK_SRC = [["CDC: 30-second chair stand", "https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-30Sec-508.pdf"], ["CDC: 4-stage balance test", "https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-4Stage-508.pdf"], ["American Heart Association: target heart rates and how to take your pulse", "https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates"], ["CDC: measuring physical activity intensity", "https://www.cdc.gov/physical-activity-basics/measuring/index.html"]];
 const CHK = [
-  { k: "legs", h: "Legs: chair stands", t: 30, setup: "Sturdy chair without wheels, back against a wall. Sit in the middle, feet flat. Arms crossed on your chest if you can.", how: "Tap Start, then stand all the way up and sit back down, as many times as you comfortably can in 30 seconds. Tap the big button each time you stand. Pushing off with your hands is OK; just tick the box." },
-  { k: "bal", h: "Balance: four stances", t: 10, setup: "Counter in front, chair right behind you, cane in reach. Someone nearby is best. Hold the counter to get set, then let go only if you feel steady.", how: "Try each stance for 10 seconds, easiest first. Stop at the first one you can't hold without grabbing the counter. The timer is there if you want it.", opts: [[0, "I can't stand safely without holding on"], [1, "Feet side by side"], [2, "One foot half a step ahead"], [3, "Heel to toe"], [4, "On one foot"]], q: "Last stance you held for 10 seconds, hands off:" },
+  { k: "body", kind: "body", h: "Body measurements", how: "All optional. Same time of day each check if you can, before eating. A soft tape measure for the rest. Skip anything you don't have. These stay on this phone." },
+  { k: "hr0", kind: "pulse", h: "Resting pulse", fig: null, how: "Sit quietly for a few minutes first. Two fingers on the inside of your wrist or the side of your neck. Count beats for 15 seconds and multiply by 4, or read a watch. Optional.", fields: [["rest", "Resting pulse, beats per minute"]] },
+  { k: "legs", kind: "count", t: 30, hands: true, cant: true, h: "Legs: chair stands", setup: "Sturdy chair without wheels, back against a wall. Sit in the middle, feet flat. Arms crossed on your chest if you can.", how: "Tap Start, then stand all the way up and sit back down, as many times as you comfortably can in 30 seconds. Tap the big button each time you stand. Pushing off with your hands is OK; just tick the box.", unit: "stands" },
+  { k: "squat", kind: "count", t: 60, h: "Legs, harder: squats", fig: "squat", show: (a) => a.legs && !a.legs.cant && !a.legs.hands && a.legs.n >= 15, setup: "You maxed the chair stands, so here's the harder version. Feet shoulder-width. A counter in reach is fine.", how: "Squat until your thighs are about level with a chair seat, then stand all the way up. As many good ones as you can in 60 seconds. Stop when your form breaks.", unit: "squats" },
+  { k: "push", kind: "count", t: 60, h: "Upper body: push-ups", vers: [["chair", "Chair push-up", "sdip"], ["wall", "Wall", "wallpush"], ["knee", "Knees down", "pushup"], ["full", "Full", "pushup"]], setup: "Pick the hardest version you can do at least a few of with your body straight.", how: "As many as you can in 60 seconds. Resting at the top is fine. Stop when your form breaks or anything pinches.", unit: "push-ups" },
+  { k: "core", kind: "count", t: 60, h: "Core: curl-ups", vers: [["lean", "Seated lean-back", "slean"], ["bug", "Dead bug", "deadbug"], ["curl", "Curl-up", "curlup"]], setup: "Pick a version. Seated lean-back: lean back a few inches and return. Dead bug: each side counts as one. Curl-up: hands slide up your thighs to your knees.", how: "Slow and controlled for 60 seconds. Stop if your neck or low back complains.", unit: "reps" },
+  { k: "bal", h: "Balance: five stances", t: 10, setup: "Counter in front, chair right behind you, cane in reach. Someone nearby is best. Hold the counter to get set, then let go only if you feel steady.", how: "Try each stance for 10 seconds, easiest first. Stop at the first one you can't hold without grabbing the counter. The timer is there if you want it.", opts: [[0, "I can't stand safely without holding on"], [1, "Feet side by side"], [2, "Half step: one foot's heel by the other's big toe"], [3, "Heel to toe"], [4, "One foot"], [5, "One foot, eyes closed"]], q: "Hardest one you held for 10 seconds?" },
   { k: "reach", h: "Flexibility: seated reach", setup: "Sit near the front of the chair. One leg straight out, heel on the floor, toes up. Other foot flat.", how: "Breathe out and slide both hands down the straight leg as far as is comfortable. No bouncing, no forcing.", opts: [[1, "Knee or above"], [2, "Shin"], [3, "Ankle"], [4, "Toes or past"]], q: "Where did your fingertips get to?" },
+  { k: "reach2", h: "Flexibility, harder: floor sit-and-reach", fig: "sfold", show: (a) => a.reach === 4, setup: "You reached your toes, so here's the floor version. Sit on the floor, legs straight, feet a little apart against a wall or step.", how: "Breathe out and slide your hands forward along the floor, one on top of the other. Hold 2 seconds. No bouncing.", opts: [[1, "Short of my toes"], [2, "Fingertips to toes"], [3, "Past my toes"], [4, "Palms flat past my toes"]], q: "How far did you get?" },
   { k: "end", h: "Stamina: seated march", t: 120, up: true, setup: "Sit tall. Fan on if it's warm. Water nearby.", how: "March your knees up and down at an easy, steady pace for up to 2 minutes. Stop whenever you need to and tap I stopped. Stopping early is useful information, not failure." },
-  { k: "gear", h: "Anything to steer the plan?", how: "Pick the one that fits best. It can change which plan you get.", opts: [[1, "A physical therapist gave me home exercises"], [2, "Standing work is hard right now, but I can lie down"], [3, "I have a kettlebell"], [0, "None of these"]] }, // v187
+  { k: "step", h: "Stamina, harder: 3-minute step test", fig: "stepup", t: 180, up: true, beat: 625, show: (a) => a.end >= 120 && a.legs && !a.legs.cant && a.legs.n >= 12, setup: "You did the full march, so here's the harder version. Bottom stair or a sturdy step about 12 inches high, rail in reach.", how: "Step up, up, down, down with the beeps, about 24 steps a minute, for 3 minutes. Switch the leading foot whenever you like. Stop anytime and tap I stopped." },
+  { k: "hr1", kind: "pulse", h: "Pulse after", rest: true, show: (a) => a.end != null || a.step != null, how: "Right after the stamina test, take your pulse. Then rest sitting for 1 minute and take it again. The drop in that minute is your recovery; a bigger drop usually means a fitter heart. Track yours against yourself. Optional.", fields: [["post", "Right after, beats per minute"], ["rec", "1 minute later"]] },
+  { k: "gear", h: "Anything to steer the plan?", how: "Pick the one that fits best. It can change which plan you get.", opts: [[1, "A physical therapist gave me home exercises"], [2, "Standing work is hard right now, but I can lie down"], [3, "I have a kettlebell"], [4, "I'd like to work toward jogging"], [0, "None of these"]] },
   { k: "feel", h: "How do you feel now?", how: "Honest answer. It changes where you start.", opts: [[3, "Fine"], [2, "A bit tired"], [1, "Wiped out"]] },
 ];
-const LVW = ["Seated for now", "Building", "Solid", "Strong"];
-const BALW = ["Holding on", "Feet side by side", "Half step", "Heel to toe", "One foot"], REACHW = ["", "Knee", "Shin", "Ankle", "Toes"];
+const LVW = ["Seated for now", "Building", "Solid", "Strong", "Athletic"];
+const BALW = ["Holding on", "Feet side by side", "Half step", "Heel to toe", "One foot", "One foot, eyes closed"], REACHW = ["", "Knee", "Shin", "Ankle", "Toes"], REACH2W = ["", "Floor: short of toes", "Floor: to toes", "Floor: past toes", "Floor: palms past toes"];
+const VERW = { chair: "chair", wall: "wall", knee: "knee", full: "full", lean: "seated lean-backs", bug: "dead bugs", curl: "curl-ups" };
+const BODYF = [["wt", "Weight", "lb"], ["waist", "Waist", "in"], ["hips", "Hips", "in"], ["chest", "Chest", "in"], ["arm", "Upper arm", "in"], ["thigh", "Thigh", "in"]];
 let fChk = null; // {i, a:{}, tm:{left, n, el, run, done}}
-let ctick = null;
+let ctick = null, cbeat = null;
 const checks = () => (fit().checks ||= []);
-function cStop() { if (ctick) { clearInterval(ctick); ctick = null; } wake(false); }
+const shown = (s, a) => !s.show || s.show(a);
+function cStop() { if (ctick) { clearInterval(ctick); ctick = null; } if (cbeat) { clearInterval(cbeat); cbeat = null; } wake(false); }
+const vLv = (x, b, cap, thr) => Math.min(cap, b + thr.filter((t) => x.n >= t).length);
+const PUSHL = { chair: [0, 1, [5]], wall: [1, 2, [15]], knee: [2, 3, [10]], full: [3, 4, [15]] }, COREL = { lean: [0, 1, [10]], bug: [1, 2, [12]], curl: [2, 4, [15, 30]] };
 function levels(a) {
   const L = {};
   if (a.legs) L.legs = a.legs.cant ? 0 : a.legs.n < 5 || a.legs.hands ? 1 : a.legs.n < 10 ? 2 : 3;
-  if (a.bal != null) L.bal = Math.min(3, a.bal);
-  if (a.reach != null) L.reach = Math.min(3, a.reach);
+  if (a.squat && L.legs >= 3 && a.squat.n >= 25) L.legs = 4;
+  if (a.push && PUSHL[a.push.v]) { const [b, c, t] = PUSHL[a.push.v]; L.push = vLv(a.push, b, c, t); }
+  if (a.core && COREL[a.core.v]) { const [b, c, t] = COREL[a.core.v]; L.core = vLv(a.core, b, c, t); }
+  if (a.bal != null) L.bal = a.bal >= 5 ? 4 : Math.min(3, a.bal);
+  if (a.reach != null) L.reach = a.reach2 >= 3 ? 4 : Math.min(3, a.reach);
   if (a.end != null) L.end = a.end < 30 ? 1 : a.end < 90 ? 2 : 3;
+  if (a.step != null && L.end === 3 && a.step >= 180) L.end = 4;
   return L;
 }
 function recommend(L, feel, g) {
-  const why = { sstr: "builds your legs from a chair first", bal: "balance is your lowest score, and better balance means fewer falls", yoga: "flexibility is your lowest score", seat: "it builds stamina without wearing you out", stand: "you've got a solid base, so standing work is next" };
+  const why = { sstr: "builds your legs from a chair first", bal: "balance is your lowest score, and better balance means fewer falls", yoga: "flexibility is your lowest score", seat: "it builds stamina without wearing you out", stand: "you've got a solid base, so standing work is next", body: "your strength scores are strong, so bodyweight work with real challenge is next", run: "your stamina and legs are strong, so short jogs are next" };
+  const str = ["legs", "push", "core"].filter((k) => L[k] != null).map((k) => L[k]), smin = str.length ? Math.min(...str) : null;
   let track;
   if (feel === 1) track = "seat";
   else if (L.legs === 0 || L.bal === 0) track = "sstr";
@@ -407,107 +437,226 @@ function recommend(L, feel, g) {
     const min = Math.min(...order.map(([k]) => L[k]));
     track = min >= 2 || !order.length ? "stand" : order.find(([k]) => L[k] === min)[1];
     if (track === "seat" && L.legs >= 2) track = "stand"; // low stamina but decent legs: standing work with easy marching
+    if (track === "stand" && smin != null && smin >= 3 && str.length >= 2 && L.bal >= 2) track = "body";
   }
   const vals = Object.values(L), avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
   const n = feel >= 2 && vals.length >= 3 && Math.min(...vals) >= 2 && avg >= 2.5 ? 3 : 0;
   let why2 = feel === 1 ? "you're wiped out, so gentle first" : track === "stand" && L.end <= 1 ? "your legs are fine but stamina is lowest, and this one builds it with easy marching" : why[track], alt = null;
-  // v187: the steer question can hand out the lying-down and kettlebell plans too
+  const runOk = L.end >= 3 && L.legs >= 3 && L.bal >= 2 && feel !== 1;
   if (g === 1 || g === 2) { alt = track; track = "pt"; why2 = g === 1 ? "a PT gave you home exercises, and this one builds the common ones. Their sheet wins on sets and reps" : "standing is hard right now, and this one is all lying down"; }
+  else if (g === 4 && runOk) { alt = track; track = "run"; why2 = why.run; }
   else if (g === 3 && track === "stand") { track = "kb"; why2 = "you've got a solid base and a kettlebell"; }
   else if (g === 3) alt = "kb";
+  else if (track === "body" && L.end >= 4) alt = "run";
   return { track, n, why: why2, alt: alt && alt !== track && (vals.length || alt === "kb") ? alt : null };
 }
 function rawLbl(k, a) {
-  if (k === "legs") return a.legs.cant ? "Needs help to stand" : `${a.legs.n} stand${a.legs.n === 1 ? "" : "s"}${a.legs.hands ? ", with hands" : ""}`;
-  if (k === "bal") return BALW[a.bal]; if (k === "reach") return REACHW[a.reach]; if (k === "end") return a.end >= 120 ? "Full 2 min" : secs(a.end);
+  if (k === "legs") return a.legs.cant ? "Needs help to stand" : `${a.legs.n} stand${a.legs.n === 1 ? "" : "s"}${a.legs.hands ? ", with hands" : ""}${a.squat ? `; ${a.squat.n} squats in 60 sec` : ""}`;
+  if (k === "push" || k === "core") return `${a[k].n} ${VERW[a[k].v]}${k === "push" ? " push-ups" : ""}`;
+  if (k === "bal") return BALW[a.bal]; if (k === "reach") return a.reach2 ? REACH2W[a.reach2] : REACHW[a.reach];
+  if (k === "end") return a.step != null ? `step test ${a.step >= 180 ? "full 3 min" : secs(a.step)}` : a.end >= 120 ? "Full 2 min" : secs(a.end);
   return "";
 }
-const CLBL = { legs: "Legs", bal: "Balance", reach: "Flexibility", end: "Stamina" };
+const CLBL = { legs: "Legs", push: "Upper body", core: "Core", bal: "Balance", reach: "Flexibility", end: "Stamina" };
+const bpm = (v) => { const n = Math.round(+v); return n >= 30 && n <= 230 ? n : null; };
 function vCheck() {
   const C = fChk, top = `<div class="g-toprow"><button class="btn ghost sm" id="fc-x">← Exercise</button></div>`;
   if (C.i < 0) return `<section class="fx fx-chkv">${top}<p class="eyebrow">Move</p><h1>Fitness check</h1>
-    <p class="muted">Four short tests and two quick questions, about 5 minutes. It sets where your plan starts and gives you a baseline to beat in 4 weeks. It's your own starting line, not a grade.</p>
-    <p class="fx-safe sm"><b>Safety first.</b> Do it on an OK day, not mid-flare. Cool room, water nearby, chair behind you for anything standing. Skip any test that feels unsafe. Stop for chest pain, dizziness, new numbness, or legs going heavy. Not medical advice; a PT can do a fuller version.</p>
-    <ol class="fx-cl">${CHK.slice(0, 4).map((s) => `<li>${esc(s.h)}</li>`).join("")}</ol>
+    <p class="muted">Short tests for legs, upper body, core, balance, flexibility, and stamina, plus optional body measurements and pulse. 5 to 10 minutes. Max out a test and it offers a harder version, so it works whether you're starting from a chair or already training. It's your own starting line, not a grade.</p>
+    <p class="fx-safe sm"><b>Safety first.</b> Do it on an OK day, not mid-flare. Cool room, water nearby, chair behind you for anything standing. Skip any test that feels unsafe. Stop for chest pain, dizziness, new numbness, or legs going heavy. Not medical advice; a PT or trainer can do a fuller version.</p>
+    <ol class="fx-cl">${["Body measurements and resting pulse (optional)", "Legs", "Upper body", "Core", "Balance", "Flexibility", "Stamina, then pulse after (optional)"].map((s) => `<li>${s}</li>`).join("")}</ol>
     <div class="cta-row"><button class="btn primary lg" id="fc-go">Start the check</button></div>
-    <p class="muted fine fx-src">Adapted from ${CHK_SRC.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(" and ")}.</p></section>`;
+    <p class="muted fine fx-src">Adapted from ${CHK_SRC.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(", ")}.</p></section>`;
   if (C.i >= CHK.length) return vResult();
-  const s = CHK[C.i], tm = C.tm || {}, a = C.a;
-  let body = "";
-  if (s.k === "legs") {
-    const n = tm.n || 0;
-    body = tm.run ? `<p class="fx-big"><b id="fc-clock">${tm.left}</b><span>seconds left</span></p><button class="fx-tap" id="fc-tap" aria-label="Count a stand"><b>${n}</b><span>tap each stand</span></button><div class="cta-row"><button class="btn ghost" id="fc-stop">Stop early</button></div>`
-      : tm.done ? `<p class="fx-big"><b>${n}</b><span>stands. Fix the count if needed:</span></p><div class="fx-step cta-row"><button class="btn ghost" data-fcn="-1" aria-label="One fewer">−</button><button class="btn ghost" data-fcn="1" aria-label="One more">+</button></div><label class="fx-ck"><input type="checkbox" id="fc-hands" ${tm.hands ? "checked" : ""}> I pushed off with my hands</label><div class="cta-row"><button class="btn primary lg" id="fc-next">Next</button><button class="btn ghost" id="fc-redo">Redo</button></div>`
-      : `<div class="cta-row"><button class="btn primary lg" id="fc-start">Start 30 seconds</button></div><div class="cta-row"><button class="btn ghost sm" id="fc-cant">I can't stand up without help</button></div>`;
-  } else if (s.k === "end") {
-    body = tm.run ? `<p class="fx-big"><b id="fc-clock">${secs(tm.el || 0)}</b><span>of 2 minutes</span></p><div class="cta-row"><button class="btn primary lg" id="fc-stop">I stopped</button></div>`
-      : tm.done ? `<p class="fx-big"><b>${tm.el >= 120 ? "2:00" : secs(tm.el)}</b><span>${tm.el >= 120 ? "The whole 2 minutes. Nice." : "Got it."}</span></p><div class="cta-row"><button class="btn primary lg" id="fc-next">Next</button><button class="btn ghost" id="fc-redo">Redo</button></div>`
-      : `<div class="cta-row"><button class="btn primary lg" id="fc-start">Start marching</button></div>`;
+  const s = CHK[C.i], tm = C.tm || {}, a = C.a, last = checks()[checks().length - 1];
+  let body = "", fig = s.fig === null ? null : s.fig || (window.NMFig && NMFig.chk(s.k));
+  if (s.kind === "count") {
+    const n = tm.n || 0, ver = s.vers ? (tm.v || (a[s.k] && a[s.k].v) || (last && last.a[s.k] && last.a[s.k].v) || s.vers[1][0]) : null;
+    if (s.vers) { tm.v = ver; fig = s.vers.find((x) => x[0] === ver)[2]; }
+    const vchips = s.vers && !tm.run && !tm.done ? `<div class="chips fc-ver" role="radiogroup" aria-label="Version">${s.vers.map(([k, l]) => `<button role="radio" aria-checked="${k === ver}" data-fcver="${k}">${esc(l)}</button>`).join("")}</div>` : "";
+    body = tm.run ? `<p class="fx-big"><b id="fc-clock">${tm.left}</b><span>seconds left</span></p><button class="fx-tap" id="fc-tap" aria-label="Count one"><b>${n}</b><span>tap each one</span></button><div class="cta-row"><button class="btn ghost" id="fc-stop">Stop early</button></div>`
+      : tm.done ? `<p class="fx-big"><b>${n}</b><span>${s.unit}. Fix the count if needed:</span></p><div class="fx-step cta-row"><button class="btn ghost" data-fcn="-1" aria-label="One fewer">−</button><button class="btn ghost" data-fcn="1" aria-label="One more">+</button></div>${s.hands ? `<label class="fx-ck"><input type="checkbox" id="fc-hands" ${tm.hands ? "checked" : ""}> I pushed off with my hands</label>` : ""}<div class="cta-row"><button class="btn primary lg" id="fc-next">Next</button><button class="btn ghost" id="fc-redo">Redo</button></div>`
+      : `${vchips}<div class="cta-row"><button class="btn primary lg" id="fc-start">Start ${s.t} seconds</button></div>${s.cant ? `<div class="cta-row"><button class="btn ghost sm" id="fc-cant">I can't stand up without help</button></div>` : ""}`;
+  } else if (s.kind === "body") {
+    const lb = last && last.body || {}, ht = a.body?.ht || lb.ht || fit().ht || 0, prev = a.body || {};
+    body = `<div class="fc-body"><div class="fc-ht"><span>Height</span><label><input type="number" inputmode="numeric" id="fc-ft" min="3" max="8" value="${ht ? Math.floor(ht / 12) : ""}" aria-label="Feet"> ft</label><label><input type="number" inputmode="numeric" id="fc-in" min="0" max="11" value="${ht ? ht % 12 : ""}" aria-label="Inches"> in</label></div>
+      ${BODYF.map(([k, l, u]) => `<label class="fc-bf"><span>${l}${lb[k] ? ` <em class="muted">last ${lb[k]} ${u}</em>` : ""}</span><span><input type="number" inputmode="decimal" step="0.1" data-fcb="${k}" value="${prev[k] ?? ""}"> ${u}</span></label>`).join("")}
+      <p class="muted fine">Measure around the widest part for hips, chest, arm, and thigh; waist at your belly button. Same spot each time matters more than the exact spot.</p></div>
+      <div class="cta-row"><button class="btn primary lg" id="fc-next">Next</button></div>`;
+  } else if (s.kind === "pulse") {
+    const v = a[s.k] || {};
+    body = `<div class="fc-body">${s.fields.map(([k, l]) => `<label class="fc-bf"><span>${l}</span><span><input type="number" inputmode="numeric" data-fchr="${k}" value="${v[k] ?? ""}" placeholder="bpm"></span></label>`).join("")}
+      <p class="muted fine">Counting by hand: 15 seconds, then times 4. 18 beats is 72.</p>
+      <div class="cta-row fc-tmr">${tm.run ? `<span class="fx-today" id="fc-clock">${tm.left} sec</span>` : `<button class="btn ghost sm" id="fc-start" data-t="15">15-second count</button>${s.rest ? `<button class="btn ghost sm" id="fc-start2" data-t="60">1-minute rest timer</button>` : ""}`}</div>
+      <div class="cta-row"><button class="btn primary lg" id="fc-next">Next</button></div></div>`;
+  } else if (s.k === "end" || s.k === "step") {
+    const full = s.t;
+    body = tm.run ? `<p class="fx-big"><b id="fc-clock">${secs(tm.el || 0)}</b><span>of ${full / 60} minutes</span></p>${s.beat ? `<p class="muted sm">Up, up, down, down with the beeps.${fit().snd ? "" : " Beeps are off in Exercise settings."}</p>` : ""}<div class="cta-row"><button class="btn primary lg" id="fc-stop">I stopped</button></div>`
+      : tm.done ? `<p class="fx-big"><b>${tm.el >= full ? secs(full).replace(" sec", "") : secs(tm.el)}</b><span>${tm.el >= full ? `The whole ${full / 60} minutes. Nice.` : "Got it."}</span></p><div class="cta-row"><button class="btn primary lg" id="fc-next">Next</button><button class="btn ghost" id="fc-redo">Redo</button></div>`
+      : `<div class="cta-row"><button class="btn primary lg" id="fc-start">${s.k === "step" ? "Start stepping" : "Start marching"}</button></div>`;
   } else {
     body = `${s.t ? `<div class="cta-row fc-tmr">${tm.run ? `<span class="fx-today" id="fc-clock">${tm.left} sec</span>` : `<button class="btn ghost sm" id="fc-start">${tm.done ? "Time another stance" : "10-second timer"}</button>`}</div>` : ""}
       ${s.q ? `<p><b>${esc(s.q)}</b></p>` : ""}<div class="fx-tracks">${s.opts.map(([v, l]) => `<button class="fx-track${a[s.k] === v ? " on" : ""}" data-fcopt="${v}"><b>${esc(l)}</b></button>`).join("")}</div>`;
   }
-  return `<section class="fx fx-chkv">${top}<p class="eyebrow">Fitness check · ${C.i + 1} of ${CHK.length}</p><h1>${esc(s.h)}</h1>
-    <div class="fx-pbar" aria-hidden="true">${CHK.map((_, j) => `<i class="${j < C.i ? "on" : j === C.i ? "now" : ""}"></i>`).join("")}</div>
-    ${window.NMFig && NMFig.chk(s.k) ? NMFig.html(NMFig.chk(s.k), s.h) : ""}${s.setup ? `<p class="fx-setup sm">${esc(s.setup)}</p>` : ""}<p class="muted">${esc(s.how)}</p>
+  const vis = CHK.filter((x) => shown(x, a)), at = vis.indexOf(s);
+  return `<section class="fx fx-chkv">${top}<p class="eyebrow">Fitness check · ${at + 1} of ${vis.length}</p><h1>${esc(s.h)}</h1>
+    <div class="fx-pbar" aria-hidden="true">${vis.map((_, j) => `<i class="${j < at ? "on" : j === at ? "now" : ""}"></i>`).join("")}</div>
+    ${fig && window.NMFig ? NMFig.html(fig, s.h) : ""}${s.setup ? `<p class="fx-setup sm">${esc(s.setup)}</p>` : ""}<p class="muted">${esc(s.how)}</p>
     <div class="fx-run">${body}</div>
-    <div class="cta-row"><button class="btn ghost sm" id="fc-prev">${C.i ? "Back" : "Intro"}</button>${s.k === "feel" ? "" : `<button class="btn ghost sm" id="fc-skip">Skip this one</button>`}</div></section>`;
+    <div class="cta-row"><button class="btn ghost sm" id="fc-prev">${at ? "Back" : "Intro"}</button>${s.k === "feel" ? "" : `<button class="btn ghost sm" id="fc-skip">Skip this one</button>`}</div></section>`;
 }
 function vResult() {
   const C = fChk, a = C.a, L = levels(a), r = recommend(L, a.feel, a.gear), prev = checks()[checks().length - 1], P = prog(), T = PROG[r.track];
   const same = P && P.n < P_N && P.track === r.track;
   const rows = Object.keys(CLBL).map((k) => L[k] == null ? `<li><span>${CLBL[k]}</span><span class="muted">Skipped</span></li>` : `<li><span>${CLBL[k]}</span><span class="fc-lv"><i style="--lv:${L[k]}"></i></span><span><b>${LVW[L[k]]}</b> · ${esc(rawLbl(k, a))}${prev && prev.a[k] != null ? `<em class="muted"> was ${esc(rawLbl(k, prev.a))}</em>` : ""}</span></li>`).join("");
+  const B = a.body || {}, pb = prev && prev.body || {}, hr = { ...(a.hr0 || {}), ...(a.hr1 || {}) }, ph = prev && prev.hr || {};
+  const extra = [...BODYF.filter(([k]) => B[k]).map(([k, l, u]) => `${l} ${B[k]} ${u}${pb[k] ? ` (was ${pb[k]})` : ""}`), hr.rest ? `Resting pulse ${hr.rest}${ph.rest ? ` (was ${ph.rest})` : ""}` : "", hr.post && hr.rec ? `Recovery: dropped ${hr.post - hr.rec} beats in 1 minute${ph.post && ph.rec ? ` (was ${ph.post - ph.rec})` : ""}` : ""].filter(Boolean);
   return `<section class="fx fx-chkv"><div class="g-toprow"><button class="btn ghost sm" id="fc-x">← Exercise</button></div><p class="eyebrow">Fitness check · results</p><h1>${prev ? "Since last time" : "Your starting line"}</h1>
     <ul class="fc-res">${rows}</ul>
-    <div class="fx-plan fx-sec"><p class="eyebrow">Recommended</p><h2>${esc(T.name)}${r.n ? ", starting week 2" : ""}</h2><p class="muted sm">Because ${esc(r.why)}.${r.n ? " Your scores say week 1 would bore you." : ""} ${T.desc ? esc(T.desc) : ""}</p>${r.alt ? `<p class="muted sm">${r.alt === "kb" ? "Kettlebell plan once your scores are solid." : `Your test scores also point to ${esc(PROG[r.alt].name.toLowerCase().replace("pt-", "PT-"))}. Try it after this one, or pick it below.`}</p>` : ""}
+    ${extra.length ? `<p class="sm fc-extra">${extra.map(esc).join(" · ")}</p>` : ""}
+    <div class="fx-plan fx-sec"><p class="eyebrow">Recommended</p><h2>${esc(T.name)}${r.n ? ", starting week 2" : ""}</h2><p class="muted sm">Because ${esc(r.why)}.${r.n ? " Your scores say week 1 would bore you." : ""} ${T.desc ? esc(T.desc) : ""}</p>${r.alt ? `<p class="muted sm">${r.alt === "kb" ? "Kettlebell plan once your scores are solid." : `Your scores also point to ${esc(PROG[r.alt].name.toLowerCase().replace("pt-", "PT-"))}. Try it after this one, or pick it below.`}</p>` : ""}
     ${same ? `<p class="sm">That's the plan you're already on. Keep going.</p>` : ""}
-    <label class="fx-ck"><input type="checkbox" id="fc-rt" ${H.hasLinked("plan") ? "disabled" : "checked"}> ${H.hasLinked("plan") ? "Sessions are already on your list" : `Put sessions on my list (${daily(r.track) ? "daily" : "every other day"}) and a recheck in 4 weeks`}</label>
+    <label class="fx-ck"><input type="checkbox" id="fc-rt" ${H.hasLinked("plan") ? "disabled" : "checked"}> ${H.hasLinked("plan") ? "Sessions are already on your list" : `Put sessions on my list (${daily(r.track) ? "daily" : "every other day"}), a weekly check-in, and the next full check`}</label>
     <div class="cta-row">${same ? `<button class="btn primary" id="fc-keep">Save and keep going</button>` : `<button class="btn primary" id="fc-use" data-t="${r.track}" data-n="${r.n}">Start ${esc(T.name.toLowerCase().replace("pt-", "PT-"))}</button>${P && P.n < P_N ? `<button class="btn ghost" id="fc-keep">Keep my current plan</button>` : `<button class="btn ghost" id="fc-pick">Pick a different plan</button>`}`}</div></div></section>`;
 }
-function cSave() { const a = fChk.a, rec = { d: today(), a, lv: levels(a), feel: a.feel }; const C = checks(); if (C.length && C[C.length - 1].d === today()) C.pop(); C.push(rec); save(); H.linkDone("check"); return rec; }
+function cSave() {
+  const a = fChk.a, rec = { d: today(), a, lv: levels(a), feel: a.feel };
+  if (a.body && Object.keys(a.body).length) { rec.body = a.body; if (a.body.ht) fit().ht = a.body.ht; }
+  const hr = { ...(a.hr0 || {}), ...(a.hr1 || {}) }; if (Object.keys(hr).length) rec.hr = hr;
+  const C = checks(); if (C.length && C[C.length - 1].d === today()) C.pop(); C.push(rec); save(); H.linkDone("check"); return rec;
+}
+const every = () => fit().every || 4;
+function wkLinked() { if (!H.hasLinked("week")) H.addLinked({ fit: "week", title: "Weekly fitness check-in (1 min)", rep: 7, mins: 1, eff: 1, due: isoOff(7), notes: "Three quick questions on Exercise. The plan holds, steps up, or steps back." }, true); }
 function cRoutine(track) {
   const box = $("#fc-rt"); if (!box || !box.checked || box.disabled) return false;
-  H.addLinked({ fit: "plan", title: `Starter plan: ${PROG[track].name.toLowerCase().replace("pt-", "PT-")} session`, rep: daily(track) ? 1 : 2, mins: 15, eff: track === "seat" || daily(track) ? 1 : 2, notes: "Opens the Exercise screen.\nFinish the session there and this checks itself off." }, true);
-  if (!H.hasLinked("check")) H.addLinked({ fit: "check", title: "Fitness recheck (5 min)", rep: 0, mins: 5, eff: 1, due: isoOff(28), notes: "Same five tests. Opens the fitness check and shows what changed." }, true);
+  H.addLinked({ fit: "plan", title: `Starter plan: ${PROG[track].name.toLowerCase().replace("pt-", "PT-")} session`, rep: daily(track) ? 1 : 2, mins: track === "run" ? 30 : 15, eff: track === "seat" || daily(track) ? 1 : 2, notes: "Opens the Exercise screen.\nFinish the session there and this checks itself off." }, true);
+  if (!H.hasLinked("check")) H.addLinked({ fit: "check", title: "Fitness check (5 to 10 min)", rep: 0, mins: 10, eff: 2, due: isoOff(7 * every()), notes: "Same tests. Opens the fitness check and shows what changed." }, true);
+  wkLinked();
   return true;
 }
 function bCheck(m) {
   const C = fChk, s = CHK[C.i], tm = (C.tm ||= {});
   const x = $("#fc-x", m); if (x) x.onclick = () => { cStop(); fChk = null; render(); scrollTo(0, 0); };
   const go = $("#fc-go", m); if (go) go.onclick = () => { C.i = 0; C.tm = {}; render(); scrollTo(0, 0); };
-  const step = (d) => { cStop(); C.i += d; C.tm = {}; if (C.i < 0) C.i = -1; render(); scrollTo(0, 0); };
+  const step = (d) => { cStop(); C.i += d; while (C.i >= 0 && C.i < CHK.length && !shown(CHK[C.i], C.a)) { delete C.a[CHK[C.i].k]; C.i += d; } C.tm = {}; if (C.i < 0) C.i = -1; render(); scrollTo(0, 0); };
   const pv = $("#fc-prev", m); if (pv) pv.onclick = () => step(-1);
   const sk = $("#fc-skip", m); if (sk) sk.onclick = () => { delete C.a[s.k]; step(1); };
   $$("[data-fcopt]", m).forEach((b) => b.onclick = () => { C.a[s.k] = +b.dataset.fcopt; step(1); });
-  const st = $("#fc-start", m); if (st) st.onclick = () => {
-    const keep = s.k === "bal"; C.tm = { left: s.t, n: 0, el: 0, run: true, done: false }; beep(660, 0.15); buzz(40); wake(true); render();
-    ctick = setInterval(() => { const t = C.tm; if (s.up) { t.el++; if (t.el >= s.t) { t.run = false; t.done = true; cStop(); beep(880, 0.3); buzz(200); render(); return; } } else { t.left--; if (t.left <= 3 && t.left > 0) beep(520, 0.06); if (t.left <= 0) { t.run = false; t.done = true; cStop(); beep(880, 0.3); buzz(200); render(); return; } }
-      const c = $("#fc-clock"); if (c) c.textContent = s.up ? secs(t.el) : keep ? `${t.left} sec` : t.left; }, 1000);
-  };
-  const tap = $("#fc-tap", m); if (tap) tap.onpointerdown = (ev) => { ev.preventDefault(); tm.n++; beep(440, 0.05); buzz(20); tap.querySelector("b").textContent = tm.n; };
-  const sp = $("#fc-stop", m); if (sp) sp.onclick = () => { cStop(); tm.run = false; tm.done = true; render(); };
-  $$("[data-fcn]", m).forEach((b) => b.onclick = () => { tm.n = Math.max(0, Math.min(40, tm.n + +b.dataset.fcn)); render(); });
+  $$("[data-fcver]", m).forEach((b) => b.onclick = () => { tm.v = b.dataset.fcver; render(); });
+  const timer = (t0) => { C.tm = { ...tm, left: t0, n: 0, el: 0, run: true, done: false }; beep(660, 0.15); buzz(40); wake(true); render();
+    const up = s.up && !s.kind, keep = s.kind === "pulse" || s.k === "bal";
+    if (s.beat) { let bn = 0; cbeat = setInterval(() => beep(bn++ % 4 < 2 ? 620 : 520, 0.05, 0.3), s.beat); }
+    ctick = setInterval(() => { const t = C.tm; if (up) { t.el++; if (t.el >= s.t) { t.run = false; t.done = true; cStop(); beep(880, 0.3); buzz(200); render(); return; } } else { t.left--; if (t.left <= 3 && t.left > 0) beep(520, 0.06); if (t.left <= 0) { t.run = false; t.done = s.kind !== "pulse"; cStop(); beep(880, 0.3); buzz(200); render(); if (s.kind === "pulse") toast(t0 === 60 ? "One minute. Take your pulse again now." : "Time. Times your count by 4."); return; } }
+      const c = $("#fc-clock"); if (c) c.textContent = up ? secs(t.el) : keep ? `${t.left} sec` : t.left; }, 1000); };
+  const st = $("#fc-start", m); if (st) st.onclick = () => { if (s.kind === "pulse") keepVals(); timer(+(st.dataset.t || s.t)); };
+  const st2 = $("#fc-start2", m); if (st2) st2.onclick = () => { keepVals(); timer(60); };
+  const tap = $("#fc-tap", m); if (tap) tap.onpointerdown = (ev) => { ev.preventDefault(); C.tm.n++; beep(440, 0.05); buzz(20); tap.querySelector("b").textContent = C.tm.n; };
+  const sp = $("#fc-stop", m); if (sp) sp.onclick = () => { cStop(); C.tm.run = false; C.tm.done = true; render(); };
+  $$("[data-fcn]", m).forEach((b) => b.onclick = () => { tm.n = Math.max(0, Math.min(200, tm.n + +b.dataset.fcn)); render(); });
   const hd = $("#fc-hands", m); if (hd) hd.onchange = () => { tm.hands = hd.checked; };
-  const rd = $("#fc-redo", m); if (rd) rd.onclick = () => { C.tm = {}; render(); };
+  const rd = $("#fc-redo", m); if (rd) rd.onclick = () => { C.tm = { v: tm.v }; render(); };
   const ct = $("#fc-cant", m); if (ct) ct.onclick = () => { C.a.legs = { n: 0, hands: true, cant: true }; step(1); };
-  const nx = $("#fc-next", m); if (nx) nx.onclick = () => { if (s.k === "legs") C.a.legs = { n: tm.n, hands: !!tm.hands }; else if (s.k === "end") C.a.end = Math.min(120, tm.el); step(1); };
+  function keepVals() {
+    if (s.kind === "pulse") { const v = {}; $$("[data-fchr]", m).forEach((i) => { const n = bpm(i.value); if (n) v[i.dataset.fchr] = n; }); if (Object.keys(v).length) C.a[s.k] = v; else delete C.a[s.k]; }
+    if (s.kind === "body") { const v = {}; const ft = +$("#fc-ft", m).value || 0, inch = +$("#fc-in", m).value || 0; if (ft >= 3 && ft <= 8) v.ht = ft * 12 + Math.min(11, Math.max(0, Math.round(inch))); $$("[data-fcb]", m).forEach((i) => { const n = Math.round(+i.value * 10) / 10; if (n > 0 && n < 1000) v[i.dataset.fcb] = n; }); if (Object.keys(v).length) C.a.body = v; else delete C.a.body; }
+  }
+  const nx = $("#fc-next", m); if (nx) nx.onclick = () => {
+    if (s.kind === "count") C.a[s.k] = s.k === "legs" ? { n: tm.n, hands: !!tm.hands } : { n: tm.n, ...(s.vers ? { v: tm.v } : {}) };
+    else if (s.k === "end" || s.k === "step") C.a[s.k] = Math.min(s.t, tm.el);
+    else keepVals();
+    step(1);
+  };
   const fin = (msg) => { fChk = null; render(); $(".fx-plan")?.scrollIntoView({ block: "start" }); toast(msg); };
   const use = $("#fc-use", m); if (use) use.onclick = () => { cSave(); const t = use.dataset.t, n = +use.dataset.n, was = fit().prog; fit().prog = { track: t, n, done: [], hist: [], start: today(), from: "check" }; save(); const rt = cRoutine(t);
-    fChk = null; render(); $(".fx-plan")?.scrollIntoView({ block: "start" }); toast(`${PROG[t].name} plan started${n ? " at week 2" : ""}.${rt ? " Sessions and a 4-week recheck are on your list." : ""}`, () => { fit().prog = was; save(); render(); }); };
-  const kp = $("#fc-keep", m); if (kp) kp.onclick = () => { cSave(); const rt = cRoutine(prog().track); fin(`Check saved.${rt ? " Sessions and a recheck are on your list." : ""}`); };
+    fChk = null; render(); $(".fx-plan")?.scrollIntoView({ block: "start" }); toast(`${PROG[t].name} plan started${n ? " at week 2" : ""}.${rt ? " Sessions, a weekly check-in, and the next check are on your list." : ""}`, () => { fit().prog = was; save(); render(); }); };
+  const kp = $("#fc-keep", m); if (kp) kp.onclick = () => { cSave(); const rt = cRoutine(prog().track); fin(`Check saved.${rt ? " Sessions and check-ins are on your list." : ""}`); };
   const pk = $("#fc-pick", m); if (pk) pk.onclick = () => { cSave(); delete fit().prog; save(); fin("Check saved. Pick any plan."); };
+}
+
+// ---- Weekly check-in (v191): three taps, then the plan holds, steps up, or steps back. A bad week never costs progress.
+const wks = () => (fit().wk ||= []);
+const dAgo = (d) => Math.round((new Date(today() + "T12:00") - new Date(d + "T12:00")) / 864e5);
+let wkA = {};
+const WKQ = [["feel", "How did this week's sessions feel?", [["easy", "Too easy"], ["ok", "About right"], ["hard", "Too much"], ["none", "Didn't get to any"]]], ["pain", "Anything new hurting or limiting you?", [[0, "No"], [1, "A little"], [2, "Yes, new pain or a flare"]]], ["en", "Energy this week?", [[3, "Good"], [2, "Up and down"], [1, "Low"]]]];
+function dueState() {
+  const c = checks()[checks().length - 1], f = fit();
+  if (f.later && f.later > today()) return null;
+  if (!c) return "first";
+  if (dAgo(c.d) >= 7 * every()) return "full";
+  const w = wks()[wks().length - 1], lastD = [c.d, w && w.d, prog() && prog().start].filter(Boolean).sort().pop();
+  return dAgo(lastD) >= 7 ? "week" : null;
+}
+function wkDecide(a) {
+  const P = prog(), live = P && P.n < P_N, wk = () => pWeek(P.n) + 1;
+  if (a.pain === 2 || a.en === 1) { if (live) { P.n = Math.max(0, (pWeek(P.n) - 1) * 3); P.done = []; } return { act: "back", msg: live ? `Stepping back to week ${wk()}. No penalty; it picks up from there.` : "Gentle week. Rest counts.", gentle: a.pain === 2 && P && !["seat", "pt", "yoga"].includes(P.track) }; }
+  if (a.feel === "hard") { if (live) { P.n = pWeek(P.n) * 3; P.done = []; } return { act: "repeat", msg: live ? `Repeating week ${wk()}. Steady beats fast.` : "Noted. Easier picks this week." }; }
+  if (a.feel === "easy" && a.pain === 0 && a.en === 3) { if (live && pWeek(P.n) < 3) { P.n = (pWeek(P.n) + 1) * 3; P.done = []; return { act: "up", msg: `Moving up to week ${wk()}.` }; } return { act: "more", msg: "Ready for more. The fitness check can place you in a harder plan." }; }
+  if (a.feel === "none") return { act: "hold", msg: "No sessions this week is fine. The plan waits right where you left it." };
+  return { act: "hold", msg: live ? `Holding steady at week ${wk()}.` : "Saved." };
+}
+function dueCard() {
+  const st = dueState(); if (!st) return "";
+  const later = `<button class="btn ghost sm" data-wklater>Later</button>`;
+  if (st === "first") return `<section class="fx-sec fx-due"><p class="eyebrow">Fitness check</p><h2>Find your starting point</h2><p class="muted sm">5 to 10 minutes: legs, upper body, core, balance, flexibility, stamina, plus optional measurements and pulse. It adapts whether you're starting from a chair or already training, picks a plan, and rechecks every ${every()} week${every() === 1 ? "" : "s"}.</p><div class="cta-row"><button class="btn primary" data-fxcheck>Take the fitness check</button>${later}</div></section>`;
+  if (st === "full") return `<section class="fx-sec fx-due"><p class="eyebrow">Fitness check</p><h2>Your check is due</h2><p class="muted sm">Same tests as last time, and it shows what changed. On a rough day, the weekly questions are enough.</p><div class="cta-row"><button class="btn primary" data-fxcheck>Take the check</button><button class="btn ghost sm" data-wkonly>Just the weekly questions</button>${later}</div></section>`;
+  return wkForm();
+}
+function wkForm() {
+  const P = prog(), live = P && P.n < P_N;
+  return `<section class="fx-sec fx-due fx-wk"><p class="eyebrow">Weekly check-in · 1 minute</p><h2>How was this week?</h2><p class="muted sm">${live ? `${esc(PROG[P.track].name)}, week ${pWeek(P.n) + 1}. ` : ""}Three taps. The plan holds, steps up, or steps back.</p>
+    ${WKQ.map(([k, q, o]) => `<div class="fld"><span>${q}</span><div class="chips" role="radiogroup" aria-label="${esc(q)}">${o.map(([v, l]) => `<button role="radio" aria-checked="${wkA[k] === v}" data-wkq="${k}" data-v="${v}">${l}</button>`).join("")}</div></div>`).join("")}
+    <details class="fx-wkx"><summary class="sm">Add weight or resting pulse (optional)</summary><div class="fc-body"><label class="fc-bf"><span>Weight</span><span><input type="number" inputmode="decimal" step="0.1" id="wk-wt"> lb</span></label><label class="fc-bf"><span>Resting pulse</span><span><input type="number" inputmode="numeric" id="wk-hr" placeholder="bpm"></span></label></div></details>
+    <div class="cta-row"><button class="btn primary" id="wk-save" ${WKQ.every(([k]) => wkA[k] != null) ? "" : "disabled"}>Save</button><button class="btn ghost sm" data-wkskip>Skip this week</button></div></section>`;
+}
+let wkOnly = false;
+function bWeek(m) {
+  $$("[data-wklater]", m).forEach((b) => b.onclick = () => { fit().later = isoOff(2); save(); paint(); });
+  $$("[data-wkonly]", m).forEach((b) => b.onclick = () => { wkOnly = true; paint(); });
+  $$("[data-wkq]", m).forEach((b) => b.onclick = () => { const k = b.dataset.wkq, v = b.dataset.v; wkA[k] = /^\d$/.test(v) ? +v : v; $$(`[data-wkq="${k}"]`, m).forEach((x) => x.setAttribute("aria-checked", x === b)); const sv = $("#wk-save", m); if (sv) sv.disabled = !WKQ.every(([q]) => wkA[q] != null); });
+  $$("[data-wkskip]", m).forEach((b) => b.onclick = () => { wks().push({ d: today(), skip: true }); H.linkDone("week"); wkOnly = false; save(); paint(); toast("Skipped. See you next week."); });
+  const sv = $("#wk-save", m); if (sv) sv.onclick = () => {
+    const was = JSON.stringify(fit()), a = { ...wkA }, wt = Math.round(+$("#wk-wt", m).value * 10) / 10, hr = bpm($("#wk-hr", m).value);
+    const r = wkDecide(a), rec = { d: today(), ...a, act: r.act }; if (wt > 0 && wt < 1000) rec.wt = wt; if (hr) rec.hr = hr;
+    wks().push(rec); wkA = {}; wkOnly = false; save(); H.linkDone("week"); wkLinked(); paint();
+    toast(r.msg + (r.gentle ? " Seated gentle or Lying down plans are easier on a flare." : ""), () => { const s = H.S(); s.fit = JSON.parse(was); save(); render(); });
+  };
+}
+
+// ---- Body and pulse progress (v191): from checks and weekly check-ins. Phone only.
+function series() {
+  const out = { wt: [], waist: [], hips: [], chest: [], arm: [], thigh: [], rest: [], rec: [] };
+  checks().forEach((c) => { const b = c.body || {}, h = c.hr || {}; BODYF.forEach(([k]) => { if (b[k]) out[k].push([c.d, b[k]]); }); if (h.rest) out.rest.push([c.d, h.rest]); if (h.post && h.rec) out.rec.push([c.d, h.post - h.rec]); });
+  wks().forEach((w) => { if (w.wt) out.wt.push([w.d, w.wt]); if (w.hr) out.rest.push([w.d, w.hr]); });
+  Object.values(out).forEach((s) => s.sort((x, y) => x[0].localeCompare(y[0])));
+  return out;
+}
+function spark(P, lbl) {
+  if (P.length < 2) return "";
+  const W = 300, Hh = 70, pad = 6, vs = P.map((p) => p[1]), mn = Math.min(...vs), mx = Math.max(...vs), rg = mx - mn || 1;
+  const x = (i) => pad + (i / (P.length - 1)) * (W - 2 * pad), y = (v) => pad + (1 - (v - mn) / rg) * (Hh - 2 * pad);
+  return `<svg class="fx-spark" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(lbl)}: ${P.length} readings, ${vs[0]} to ${vs[vs.length - 1]}"><path d="${P.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" ")}"/>${P.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="3"/>`).join("")}</svg>`;
+}
+function bodyBox() {
+  const S_ = series(), rows = [...BODYF.map(([k, l, u]) => [k, l, u]), ["rest", "Resting pulse", "bpm"], ["rec", "Pulse recovery, 1 min", "beats"]].filter(([k]) => S_[k].length);
+  if (!rows.length) return "";
+  const ht = fit().ht;
+  return `<details class="fx-sec fx-bodyx fold"><summary><b>Body and pulse</b> <span class="muted sm">${rows.length} measure${rows.length === 1 ? "" : "s"} tracked</span></summary>
+    <p class="muted sm">From your fitness checks and weekly check-ins. Stays on this phone. Change over months matters more than any one reading.${ht ? ` Height ${Math.floor(ht / 12)}′${ht % 12}″.` : ""}</p>
+    <ul class="fx-bl">${rows.map(([k, l, u]) => { const P = S_[k], f = P[0][1], z = P[P.length - 1][1], d = Math.round((z - f) * 10) / 10; return `<li><div class="fx-blh"><b>${l}</b><span>${z} ${u}${P.length > 1 ? ` <em class="muted">${d > 0 ? "+" : ""}${d} since ${esc(dayLbl(P[0][0]))}</em>` : ""}</span></div>${spark(P, l)}</li>`; }).join("")}</ul>
+    <div class="fld"><span>Full fitness check every</span><div class="chips" role="radiogroup" aria-label="Full check every">${[1, 2, 4].map((n) => `<button role="radio" aria-checked="${every() === n}" data-fxevery="${n}">${n} week${n === 1 ? "" : "s"}</button>`).join("")}</div></div>
+  </details>`;
 }
 function checkLine() { // small line on the Exercise home
   const c = checks()[checks().length - 1];
-  if (!c && prog()) return `<p class="muted sm fx-chkl">Want a baseline to beat? <button class="linkish" data-fxcheck>Take the 5-minute fitness check</button></p>`;
-  if (!c) return `<section class="fx-sec fx-chkc"><h2>Not sure where to start?</h2><p class="muted sm">A 5-minute fitness check picks a plan and a starting week for you, then rechecks in 4 weeks.</p><div class="cta-row"><button class="btn primary" data-fxcheck>Take the fitness check</button></div></section>`;
+  if (!c && prog()) return `<p class="muted sm fx-chkl">Want a baseline to beat? <button class="linkish" data-fxcheck>Take the fitness check</button></p>`;
+  if (!c) return `<p class="muted sm fx-chkl">Not sure where to start? <button class="linkish" data-fxcheck>Take the fitness check</button>. It picks a plan and starting week.</p>`;
   const days = Math.round((new Date(today() + "T12:00") - new Date(c.d + "T12:00")) / 864e5);
-  return `<p class="muted sm fx-chkl">Last fitness check: ${esc(dayLbl(c.d))}${days > 6 ? ` (${days} days ago)` : ""}. ${Object.keys(CLBL).filter((k) => c.lv[k] != null).map((k) => `${CLBL[k]} ${LVW[c.lv[k]].toLowerCase()}`).join(", ")}. <button class="linkish" data-fxcheck>${days >= 25 ? "Time to recheck" : "Recheck"}</button></p>`;
+  return `<p class="muted sm fx-chkl">Last fitness check: ${esc(dayLbl(c.d))}${days > 6 ? ` (${days} days ago)` : ""}. ${Object.keys(CLBL).filter((k) => c.lv[k] != null).map((k) => `${CLBL[k]} ${LVW[c.lv[k]].toLowerCase()}`).join(", ")}. <button class="linkish" data-fxcheck>${days >= 7 * every() - 3 ? "Time to recheck" : "Recheck"}</button></p>`;
 }
 let scrollTo_ = null;
-function open(o = {}) { cStop(); fChk = o.check ? { i: -1, a: {} } : null; fEx = o.ex && exBy(o.ex) ? o.ex : null; fSess = null; R = null; if (o.cat != null) fCat = o.cat; if (o.cat || (o.plan && !prog()) || o.check) fAll = true; scrollTo_ = o.plan ? ".fx-plan" : o.cat ? ".fx-sec" : null; }
+function open(o = {}) { cStop(); wkOnly = !!o.week; if (o.week) delete fit().later; fChk = o.check ? { i: -1, a: {} } : null; fEx = o.ex && exBy(o.ex) ? o.ex : null; fSess = null; R = null; if (o.cat != null) fCat = o.cat; if (o.cat || (o.plan && !prog()) || o.check) fAll = true; scrollTo_ = o.week ? ".fx-due" : o.plan ? ".fx-plan" : o.cat ? ".fx-sec" : null; }
 // Called when a linked list task is marked done from the list. Plan tasks advance the plan.
-function taskDone(key) { if (key === "plan") pFinish(true); }
+function taskDone(key) { if (key === "plan") pFinish(true); if (key === "week") { wks().push({ d: today(), skip: true }); save(); } }
 const QUICK = { car: ["shand", "sankle", "sroll"], waiting: ["shand", "sankle", "stoe", "sroll"], work: ["sroll", "sblade", "neck", "sankle"], school: ["sroll", "sblade", "neck", "sankle"], bed: ["heelslide", "sankle", "shand"] };
 // v157: one pick at the top of Exercise, from today's check-in. Same rules as the plan screen's suggestion.
 function todayMove() {
@@ -538,7 +687,7 @@ function suggest(sr) {
   }
   if (P && P.n < P_N && short) return box("Short on time", "One move from your plan still counts:", chips(pMoves(P.track, P.n).slice(0, 3).map((x) => x.id)));
   if (low) return box("Low energy", "A seated move or two is plenty:", chips(["smarch", "sroll", "scatcow"]));
-  if (asked || !L.length) return box("Want to move a little?", checks().length ? "Seven 4-week starter plans, from seated and gentle to kettlebell. A missed day just waits for you." : "A 5-minute fitness check picks a plan and starting week for you. A missed day just waits.", `<div class="cta-row">${checks().length ? "" : `<button class="btn primary" data-fitcheck>Take the fitness check</button>`}<button class="btn ghost" data-fitplan>See the starter plans</button></div>`);
+  if (asked || !L.length) return box("Want to move a little?", checks().length ? "Nine 4-week starter plans, from seated and gentle to bodyweight, kettlebell, and walk-run. A missed day just waits for you." : "A short fitness check picks a plan and starting week for you. A missed day just waits.", `<div class="cta-row">${checks().length ? "" : `<button class="btn primary" data-fitcheck>Take the fitness check</button>`}<button class="btn ghost" data-fitplan>See the starter plans</button></div>`);
   return "";
 }
 function prompt() {

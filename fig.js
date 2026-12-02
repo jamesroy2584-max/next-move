@@ -111,6 +111,11 @@ const SPEC = {
   proneY: ["mat", [[PR({ a: [90, 90], b: [90, 90], A: 0, B: 0 }), 400], [PR({ a: [103, 103], b: [103, 103], A: 0, B: 0 }), 900]]],
   proneT: ["mat", [[PR({ a: [0, 0], b: [0, 0], A: 0, B: 0, af: 0.22, bf: 0.22 }), 400], [PR({ a: [180, 180], b: [180, 180], A: 0, B: 0, af: 0.4, bf: 0.4 }), 900]]],
   proneI: ["mat", [[PR({ a: [-90, -90], b: [-90, -90], A: 0, B: 0 }), 400], [PR({ a: [-100, -100], b: [-100, -100], A: 0, B: 0, sh: [-2, 0] }), 900]]],
+  curlup: ["bed", [[LB({ a: [40, 30], b: [40, 30] }), 400], [LB({ t: -62, h: 8, a: [50, 40], b: [50, 40] }), 700]]],
+  lunge: ["floor", [[S({}), 300], [S({ p: [96, 110], L: [116, 150], M: [76, 146], m3: -50, me: 1 }), 600]]],
+  sideplank: ["mat", [[S({ p: [92, 128], t: 82, h: 12, l: [-100, -100, 64], m: [-100, -100, 64], a: [0, 90], b: [0, 90], A: 0, B: 0 }), 400], [S({ p: [92, 122], t: 76, h: 10, l: [-104, -104, 60], m: [-104, -104, 60], a: [0, 90], A: 0, b: [176, 178], B: 0 }), H]]],
+  brisk: ["floor", [[S({ a: [26, 70], b: [-24, 40], l: [22, 6, 0], m: [-20, -6, 0] }), 0], [S({ a: [-24, 40], b: [26, 70], l: [-20, -6, 0], m: [22, 6, 0] }), 0]]],
+  runwalk: ["floor", [[S({ p: [100, 92], t: 8, a: [40, 110], b: [-30, 80], l: [50, -40, 0], m: [-24, -60, 0] }), 0], [S({ p: [100, 92], t: 8, a: [-30, 80], b: [40, 110], l: [-24, -60, 0], m: [50, -40, 0] }), 0]]],
   cwalk: ["floor", [[S({ a: [14, 10], b: [-14, -8], l: [16, 4, 0], m: [-14, -4, 0] }), 0], [S({ a: [-14, -8], b: [14, 10], l: [-14, -4, 0], m: [16, 4, 0] }), 0]], ["cane"]],
 };
 const CAP = {
@@ -190,7 +195,12 @@ const CAP = {
 "proneY": "Face down, arms overhead in a Y. Lift a few inches.",
 "proneT": "Face down, arms out to the sides in a T. Lift a few inches.",
 "proneI": "Face down, arms at your sides. Hands lift a few inches.",
-"cwalk": "Easy walk with your cane, at a pace you can still talk at."
+"cwalk": "Easy walk with your cane, at a pace you can still talk at.",
+"curlup": "Knees bent. Curl your head and shoulders up, hands slide to your knees.",
+"lunge": "Step one foot back and lower. Push through the front heel to stand.",
+"sideplank": "On your side, elbow under shoulder. Lift your hips and hold.",
+"brisk": "Walk fast, arms swinging. Talking takes a little effort.",
+"runwalk": "Easy jog for the timer, then walk during the rest."
 };
 // Fitness check steps reuse an exercise figure.
 const CHKFIG = { legs: "sit2stand", bal: "btandem", reach: "ham", end: "smarch" };
