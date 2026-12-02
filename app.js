@@ -246,9 +246,10 @@ function render() {
   if (sayBtn && !document.getElementById("stepper").open) { speechSynthesis.cancel(); sayBtn = null; }
   $$(".tabs button").forEach((b) => b.dataset.view === tabOf(view) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   const m = $("#main");
-  const V = { shared: [NMSH.view, NMSH.bind], rt: [RT.view, RT.bView], sitrep: [vSitrep, bSitrep], brief: [vBrief, bBrief], list: [vList, bList], guides: [vGuides, bGuides], guide: [vGuide, bGuide], gset: [vGset, bGset], dates: [vDates, bDates], money: [vMoney, bMoney], fit: [vFit, bFit], hx: [NMHX.vHx, NMHX.bHx], more: [vMore, bMore], toys: [vToys, bToys], health: [vHealth, bHealth], tools: [vTools, bTools], sf: [NMSF.view, NMSF.bind], pain: [NMP.vPain, NMP.bPain], pf: [NMPF.view, NMPF.bind], nf: [NMNF.view, NMNF.bind], meds: [MEDS.view, MEDS.bind], per: [PER.view, PER.bind], coach: [() => COACH.view(), (m) => COACH.bind(m)], trk: [NMT.view, NMT.bView] }[view];
+  const V = { shared: [NMSH.view, NMSH.bind], rt: [RT.view, RT.bView], sitrep: [vSitrep, bSitrep], brief: [vBrief, bBrief], list: [vList, bList], guides: [vGuides, bGuides], guide: [vGuide, bGuide], gset: [vGset, bGset], dates: [vDates, bDates], money: [vMoney, bMoney], fit: [vFit, bFit], hx: [NMHX.vHx, NMHX.bHx], more: [vMore, bMore], toys: [vToys, bToys], health: [vHealth, bHealth], tools: [vTools, bTools], sf: [NMSF.view, NMSF.bind], pain: [NMP.vPain, NMP.bPain], pf: [NMPF.view, NMPF.bind], nf: [NMNF.view, NMNF.bind], meds: [MEDS.view, MEDS.bind], night: [NIGHT.view, (m) => { NIGHT.bind(m); bindGuideLinks(m); }], per: [PER.view, PER.bind], coach: [() => COACH.view(), (m) => COACH.bind(m)], trk: [NMT.view, NMT.bView] }[view];
   document.body.dataset.view = view;
   m.innerHTML = V[0]();
+  if (/^(sitrep|brief|health)$/.test(view)) { const ns = NIGHT.strip(); if (ns) { m.insertAdjacentHTML("afterbegin", ns); NIGHT.bindStrip(m); } } // v185
   bindCtx(m);
   V[1](m);
   $$("[data-go-dates]", m).forEach((b) => b.onclick = () => go("dates"));
@@ -257,6 +258,8 @@ function render() {
   $$("[data-go-hx]", m).forEach((b) => b.onclick = () => openHx());
   $$("[data-go-meds]", m).forEach((b) => b.onclick = () => { MEDS.start(); go("meds"); });
   $$("[data-go-per]", m).forEach((b) => b.onclick = () => { PER.start(); go("per"); });
+  $$("[data-go-night]", m).forEach((b) => b.onclick = () => { NIGHT.start(true); go("night"); });
+  $$("[data-go-night-rec]", m).forEach((b) => b.onclick = () => { NIGHT.start(false); go("night"); });
   $$("[data-go-pain]", m).forEach((b) => b.onclick = () => openPain());
   $$("[data-cnote-ok]", m).forEach((b) => b.onclick = () => { S.cnote = wkKey() + b.dataset.cnoteOk; save(); render(); });
   $$("[data-go-pf]", m).forEach((b) => b.onclick = () => openPF());
@@ -291,7 +294,7 @@ function openHx() { if (view !== "hx") hxFrom = view === "sitrep" ? "brief" : vi
 function openFit() { if (view !== "fit") fitFrom = view === "guide" ? "guides" : view; go("fit"); }
 /* Navigation: an in-app back stack, one browser-history guard so a swipe-back steps back instead of closing the app, and a header Back button. */
 const ROOTV = new Set(["sitrep", "brief"]);
-const TAB_OF = { shared: "list", sitrep: "brief", brief: "brief", coach: "brief", list: "list", toys: "toys", fit: "fit", health: "health", hx: "health", pain: "health", pf: "health", sf: "health", nf: "health", meds: "health", per: "health", trk: "health", rt: "list", tools: "tools", guides: "tools", gset: "tools", dates: "tools", money: "tools", more: "tools" };
+const TAB_OF = { shared: "list", sitrep: "brief", brief: "brief", coach: "brief", list: "list", toys: "toys", fit: "fit", health: "health", hx: "health", pain: "health", pf: "health", sf: "health", nf: "health", meds: "health", per: "health", night: "health", trk: "health", rt: "list", tools: "tools", guides: "tools", gset: "tools", dates: "tools", money: "tools", more: "tools" };
 function tabOf(v) { if (v === "guide") return { health: "health", pf: "health", sf: "health", nf: "health", brief: "brief", sitrep: "brief", list: "list" }[guideFrom] || "tools"; return TAB_OF[v] || v; }
 let NAV = [], shownGuide = null, navArmed = false, navExitT = 0;
 function navArm() { if (navArmed) return; try { history.pushState({ nm: 1 }, ""); navArmed = true; } catch {} }
@@ -3161,6 +3164,7 @@ function vHealth() {
       ${NMT.hrow()}
       ${MEDS.row()}
       ${PER.row()}
+      ${NIGHT.row()}
       <div class="hb-row"><div><b>Daily routines</b><p class="muted sm">Teeth, meds, meals, water, shower, pets. Checking off logs your trackers.</p></div><button class="btn ghost" data-go-rt>Open</button></div>
       <div class="hb-row"><div><b>How you've been</b><p class="muted sm">Check-in history, patterns, and a summary for your doctor.</p></div><button class="btn ghost" data-go-hx>Open</button></div>
     </section>
@@ -3225,6 +3229,7 @@ function openFromHash() {
   if (location.hash === "#move") { view = "fit"; history.replaceState(null, "", location.pathname + location.search); return true; }
   if (/^(hurt|pain-?finder|ouch)$/.test(th)) { view = "pf"; pfFrom = "health"; pfInit = true; if (pfReady) NMPF.start(); history.replaceState(null, "", location.pathname + location.search); return true; }
   if (/^(sick|ill|unwell|tired|fatigue|wiped)$/.test(th)) { view = "sf"; sfFrom = "health"; sfInit = /^(tired|fatigue|wiped)$/.test(th) ? "tired" : th === "unwell" ? "" : "sick"; history.replaceState(null, "", location.pathname + location.search); return true; }
+  if (/^(cantsleep|cant-sleep|insomnia|awake|sleepless)$/.test(th)) { NIGHT.start(true); view = "night"; history.replaceState(null, "", location.pathname + location.search); return true; }
   if (/^(period|periods|cycle|menstrual)$/.test(th)) { view = "per"; history.replaceState(null, "", location.pathname + location.search); return true; }
   if (/^(meds|medications?|medicines?|allerg(y|ies))$/.test(th)) { view = "meds"; history.replaceState(null, "", location.pathname + location.search); return true; }
   if (/^(nerve|nerves|tingle|numb|rls)$/.test(th)) { view = "nf"; nfFrom = "health"; history.replaceState(null, "", location.pathname + location.search); return true; }
@@ -3256,7 +3261,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 1, 2026 (184)";
+const APP_VER = "Dec 2, 2026 (185)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -3314,11 +3319,14 @@ const MEDS = window.NMMeds({ $, $$, esc, isoOff, save, toast, S: () => S, render
 if (/[?&]qa\b/.test(location.search)) window.__meds = MEDS.qa;
 const PER = window.NMPeriod({ $, $$, esc, isoOff, save, toast, S: () => S, render: () => render() });
 if (/[?&]qa\b/.test(location.search)) window.__per = PER.qa;
+const NIGHT = window.NMNight({ $, $$, esc, isoOff, save, toast, S: () => S, render: () => render(), home: () => go("brief", { root: 1 }),
+  park: (t) => { S.tasks.push(newTask({ title: t, due: isoOff(new Date().getHours() < 12 ? 0 : 1), notes: "Parked at night." })); save(); toast("Parked on your list for the morning."); } });
+if (/[?&]qa\b/.test(location.search)) window.__nt = NIGHT.qa;
 if (/[?&]qa\b/.test(location.search)) window.__fin = (sr) => finishSR(sr); // v179 test hook
 const NMK = window.NMKit({ $, $$, esc, save, toast, S: () => S });
 const NMHX = window.NMHealth({ $, $$, esc, isoOff, save, render, toast, S: () => S, back: () => go(hxFrom), painInter: (f) => NMP.inter(f), painAreas: (f) => NMPF.areas(f), painHeat: (c) => NMPF.heatFig(c), painRL: () => NMPF.RNAME, painLines: (f) => [...NMP.lines(f), ...NMPF.lines(f), ...NMSF.lines(f), ...NMNF.lines(f)], pfPick: (f) => NMPF.docPick(f) + NMSF.docPick(f) + MEDS.docPick() + PER.docPick(), pfBind: (m, c) => { NMPF.bindPick(m, c); NMSF.bindPick(m, c); MEDS.bindPick(m, c); PER.bindPick(m, c); }, perLines: () => PER.lines(), medLines: (f) => MEDS.lines(f), trkLines: (f) => [...NMT.lines(f), ...RT.lines(f)], painDays: (f) => NMP.days(f) });
 const NMF = window.NMFit({ checkin: () => { draftSR = {}; sq = 0; go("sitrep"); }, heat: () => NMHX.heatLine(), pain: () => NMP.fitLine(), $, $$, esc, uid, isoOff, save, render, toast, S: () => S, back: () => go(fitFrom), addLinked, hasLinked: (k) => !!fitTask(k), linkDone, moved: () => NMT.auto("move", "fx") });
-const NMT = window.NMTrack({ $, $$, esc, isoOff, save, toast, render: () => render(), S: () => S, medPick: () => MEDS.pick(), sick: () => openSF("sick"), hxDays: (f) => NMHX.days(f),
+const NMT = window.NMTrack({ $, $$, esc, isoOff, save, toast, render: () => render(), S: () => S, medPick: () => MEDS.pick(), sick: () => openSF("sick"), hxDays: (f) => NMHX.days(f), nightLine: (n) => NIGHT.line(n), nightN: () => NIGHT.lastN(), nightWhy: () => NIGHT.lastWhy(),
   taskFor: (k) => { // the open one due now: today's, closest to this time (morning vs evening meds)
     const L = S.tasks.filter((t) => !t.done && t.trk === k && !repResting(t) && !(t.due && dueDays(t.due) > 0)), nm = new Date().getHours() * 60 + new Date().getMinutes();
     const dist = (t) => { if (!t.at) return 720; const [h, mm] = t.at.split(":").map(Number); return Math.abs(h * 60 + mm - nm); };

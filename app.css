@@ -2264,3 +2264,24 @@ details.fx-safe > p { margin: 8px 0 0; }
 .pe-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
 .pe-key .pe-c { display: inline-block; width: 16px; min-height: 16px; height: 16px; border-radius: 4px; vertical-align: middle; margin-right: 4px; cursor: default; }
 .pe-key span { white-space: nowrap; display: inline-flex; align-items: center; }
+/* v185: Can't sleep mode. Dim on purpose, even in the light theme. */
+.nt-strip { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 10px 8px 14px; border-radius: var(--r); background: var(--s1); border: 1px solid #34405e; }
+.nt-sb { flex: 1; display: flex; flex-direction: column; gap: 2px; min-height: 48px; justify-content: center; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+.nt-sb b { font-family: var(--f-d); font-size: 1.05rem; }
+.nt-sb span { font-size: .85rem; color: var(--mu); }
+body[data-view="night"] { --bg: #06070A; --s1: #0D0F14; --s2: #141720; --s3: #1C2030; --line: #1F2330; --tx: #CFCBC0; --mu: #8E8B83; --fa: #6A6862; --acc: #C9A15A; --acc-d: #2A2112; background: var(--bg); color: var(--tx); }
+.nt h1 { font-size: 1.7rem; margin: 2px 0 6px; }
+.nt h2 { font-size: 1.1rem; margin: 18px 0 4px; }
+.nt-sub { color: var(--mu); font-size: .9rem; margin: 4px 0; }
+.nt-why { margin: 8px 0 4px; }
+.nt-why button { min-height: 44px; }
+.nt-tip { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; margin: 10px 0; }
+.nt-tip h3 { margin: 0 0 4px; font-size: 1rem; }
+.nt-tip ul, .nt-rule ol { margin: 4px 0 6px; padding-left: 20px; }
+.nt-tip li, .nt-rule li { margin: 4px 0; }
+.nt-park { margin-top: 10px; }
+.nt-rule { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r); padding: 4px 14px 12px; margin: 14px 0; }
+.nt-go { margin: 16px 0 8px; }
+.nt-go .btn { flex: 1 1 140px; }
+.nt-src a { color: var(--mu); }
+.nt-strip + .sr-intro { margin-top: 4px; }
