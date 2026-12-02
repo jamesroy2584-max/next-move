@@ -17,8 +17,10 @@ const BASE = {
   ff: { v: "f", p: [100, 94], t: 0, a: [6, 3], b: [6, 3], l: [2, 0, 0], m: [2, 0, 0] },
   lb: { v: "s", p: [104, 116], t: -90, h: 0, a: [90, 90], b: [90, 90], l: [138, 42, -42], m: [134, 46, -46] },
   af: { v: "s", p: [94, 122], t: 70, h: 18, A: [134, 149], B: [132, 149], l: [2, -90, 90], m: [0, -90, 90] },
+  sl: { v: "s", p: [112, 142], t: -90, h: 0, a: [92, 92], b: [-90, -90], l: [68, -88, -92], m: [72, -86, -94], lf: 0.75, mf: 0.75 }, // v187: side-lying, seen from the front
   pr: { v: "s", p: [96, 144], t: 90, h: 0, A: [122, 150], B: [120, 150], ae: -1, be: -1, l: [-90, -90, 90], m: [-90, -90, 90] },
 };
+const SL = (o) => ["sl", o];
 const C = (o) => ["se", o], S = (o) => ["st", o], F = (o) => ["ff", o], SF = (o) => ["sf", o], LB = (o) => ["lb", o], AF = (o) => ["af", o], PR = (o) => ["pr", o];
 const CTR = [124, 90]; // a hand on the counter top
 const ctr = (o) => S(Object.assign({ A: [124, 90], B: [122, 90] }, o));
@@ -101,6 +103,14 @@ const SPEC = {
   cside: ["floorF", [[F({ p: [92, 94], l: [-2, -2, 0], m: [12, 12, 0], a: [30, 20], b: [6, 4] }), 150], [F({ p: [108, 94], l: [12, 12, 0], m: [-2, -2, 0], a: [6, 4], b: [30, 20] }), 150]]],
   cbox: ["chair", [[C({ a: [90, 90], A: 0, B: [96, 92] }), 0], [C({ b: [140, 150], B: 0, A: [98, 92] }), 0], [C({ a: [80, 84], A: 0, B: [96, 92], t: 4 }), 0], [C({ b: [90, 90], B: 0, A: [98, 92] }), 0]]],
   carms: ["chairF", [[SF({ a: [86, 86], b: [86, 86], A: 0, B: 0 }), 0], [SF({ a: [94, 96], b: [94, 96], A: 0, B: 0 }), 0], [SF({ a: [98, 100], b: [98, 100], A: 0, B: 0 }), 0], [SF({ a: [90, 88], b: [90, 88], A: 0, B: 0 }), 0]]],
+  pbreath: ["bed", [[LB({ a: [75, 130], af: 0.7, b: [60, 170], bf: 0.45 }), 900], [LB({ c: -5, a: [72, 140], af: 0.7, b: [60, 172], bf: 0.45 }), 1800]]],
+  clam: ["mat", [[SL({}), 400], [SL({ l: [128, -128, -92], lf: 0.6 }), 900]]],
+  sideer: ["mat", [[SL({ l: [80, 92, 0], lf: 0.3 }), 400], [SL({ l: [80, 140, 0], lf: 0.3 }), 900]]],
+  sideab: ["mat", [[SL({ l: [91, 91, 0], lf: 1, m: [70, -86, -94] }), 400], [SL({ l: [114, 114, 0], lf: 1, m: [70, -86, -94] }), 900]]],
+  pretract: ["mat", [[PR({ a: [-90, -90], b: [-90, -90], A: 0, B: 0 }), 500], [PR({ a: [-90, -90], b: [-90, -90], A: 0, B: 0, sh: [-4, -1] }), 900]], ["blade"]],
+  proneY: ["mat", [[PR({ a: [90, 90], b: [90, 90], A: 0, B: 0 }), 400], [PR({ a: [103, 103], b: [103, 103], A: 0, B: 0 }), 900]]],
+  proneT: ["mat", [[PR({ a: [0, 0], b: [0, 0], A: 0, B: 0, af: 0.22, bf: 0.22 }), 400], [PR({ a: [180, 180], b: [180, 180], A: 0, B: 0, af: 0.4, bf: 0.4 }), 900]]],
+  proneI: ["mat", [[PR({ a: [-90, -90], b: [-90, -90], A: 0, B: 0 }), 400], [PR({ a: [-100, -100], b: [-100, -100], A: 0, B: 0, sh: [-2, 0] }), 900]]],
   cwalk: ["floor", [[S({ a: [14, 10], b: [-14, -8], l: [16, 4, 0], m: [-14, -4, 0] }), 0], [S({ a: [-14, -8], b: [14, 10], l: [-14, -4, 0], m: [16, 4, 0] }), 0]], ["cane"]],
 };
 const CAP = {
@@ -172,6 +182,14 @@ const CAP = {
 "cside": "Step side to side, arms swinging.",
 "cbox": "Keep the punches coming the whole time.",
 "carms": "Arms out to the sides, small circles.",
+"pbreath": "Hands on chest and belly. The belly rises, the chest stays still.",
+"clam": "On your side, feet together. The top knee opens like a shell.",
+"sideer": "On your side, knee bent. The foot lifts while the thigh stays down.",
+"sideab": "On your side. The straight top leg lifts a little, then lowers.",
+"pretract": "Face down, arms at your sides. Shoulder blades squeeze together.",
+"proneY": "Face down, arms overhead in a Y. Lift a few inches.",
+"proneT": "Face down, arms out to the sides in a T. Lift a few inches.",
+"proneI": "Face down, arms at your sides. Hands lift a few inches.",
 "cwalk": "Easy walk with your cane, at a pace you can still talk at."
 };
 // Fitness check steps reuse an exercise figure.
@@ -218,7 +236,7 @@ function frame(P) { // torso geometry
 function resolve(key, prev) {
   const [bn, o] = key, P = Object.assign({}, BASE[bn], o), f = frame(P), fr = P.v === "f";
   const mir = (x, far) => (fr && far ? -x : x);
-  const out = { v: P.v, p: P.p.slice(), t: P.t || 0, h: P.h || 0, c: P.c || 0, sh: (P.sh || [0, 0]).slice(), q: P.q == null ? 1 : P.q, lf: P.lf || 1, mf: P.mf || 1 };
+  const out = { v: P.v, p: P.p.slice(), t: P.t || 0, h: P.h || 0, c: P.c || 0, sh: (P.sh || [0, 0]).slice(), q: P.q == null ? 1 : P.q, lf: P.lf || 1, mf: P.mf || 1, af: P.af || 1, bf: P.bf || 1 };
   [["a", "A", "ae", UA, FA, false, -1, 1], ["b", "B", "be", UA, FA, true, -1, -1], ["l", "L", "le", TH, SH, false, 1, 1], ["m", "M", "me", TH, SH, true, 1, -1]].forEach(([k, T, e, u, w, far, sd, fd]) => {
     const leg = k === "l" || k === "m", root = leg ? (far ? f.hb : f.ha) : (far ? f.sb : f.sa);
     let v;
@@ -231,7 +249,7 @@ function resolve(key, prev) {
 }
 function mix(A, B, t) {
   const o = { v: A.v, p: [lerp(A.p[0], B.p[0], t), lerp(A.p[1], B.p[1], t)], sh: [lerp(A.sh[0], B.sh[0], t), lerp(A.sh[1], B.sh[1], t)] };
-  ["t", "h", "c", "q", "lf", "mf"].forEach((k) => (o[k] = lerp(A[k], B[k], t)));
+  ["t", "h", "c", "q", "lf", "mf", "af", "bf"].forEach((k) => (o[k] = lerp(A[k], B[k], t)));
   ["a", "b", "l", "m"].forEach((k) => (o[k] = A[k].map((x, i) => lerp(x, B[k][i], t))));
   return o;
 }
@@ -239,13 +257,13 @@ const pt = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1);
 function geom(P) {
   const f = frame(P), fr = P.v === "f", g = { f };
   g.head = add(f.nk, D(180 - (P.t + P.h)), LN);
-  const arm = (s, a) => { const e = add(s, D(a[0]), UA); return [s, e, add(e, D(a[1]), FA)]; };
+  const arm = (s, a, k = 1) => { const e = add(s, D(a[0]), UA * k); return [s, e, add(e, D(a[1]), FA * k)]; };
   const leg = (hp, a, fs, far) => {
     const k = add(hp, D(a[0]), TH * fs), an = add(k, D(a[1]), SH);
     const toe = fr ? [an[0] + (far ? -6 : 6), an[1] + 1] : add(an, D(a[1] + 90 + a[2]), FT);
     return [hp, k, an, toe];
   };
-  g.A = arm(f.sa, P.a); g.B = arm(f.sb, P.b); g.L = leg(f.ha, P.l, P.lf, false); g.M = leg(f.hb, P.m, P.mf, true);
+  g.A = arm(f.sa, P.a, P.af || 1); g.B = arm(f.sb, P.b, P.bf || 1); g.L = leg(f.ha, P.l, P.lf, false); g.M = leg(f.hb, P.m, P.mf, true);
   return g;
 }
 function bodySvg(P, dyn) {
@@ -270,6 +288,7 @@ function bodySvg(P, dyn) {
     if (d === "bandB") back += `<path class="fbd" d="M${pt(g.A[2])}Q${pt([f.nk[0] - 18, f.nk[1] + 14])} ${pt(g.B[2])}"/>`;
     if (d === "bandK") front += `<path class="fbd" d="M${pt(add(g.L[0], [g.L[1][0] - g.L[0][0], g.L[1][1] - g.L[0][1]], 0.8))}L${pt(add(g.M[0], [g.M[1][0] - g.M[0][0], g.M[1][1] - g.M[0][1]], 0.8))}"/>`;
     if (d === "pillow") { const c = [(g.L[1][0] + g.M[1][0]) / 2, (g.L[1][1] + g.M[1][1]) / 2]; front += `<ellipse class="fq" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${Math.max(3, Math.abs(g.L[1][0] - g.M[1][0]) / 2 - 3).toFixed(1)}" ry="6"/>`; }
+    if (d === "blade") { const o = Math.min(1, Math.abs(P.sh[0]) / 4), x = f.nk[0] - 12, y = f.nk[1] - 7; if (o > 0.05) front += `<path class="fbd" style="opacity:${o.toFixed(2)}" d="M${(x - 7).toFixed(1)} ${(y - 3).toFixed(1)}l5 3l-5 3M${(x + 7).toFixed(1)} ${(y - 3).toFixed(1)}l-5 3l5 3"/>`; }
     if (d === "cane") front += `<path class="fcn" d="M${pt(g.A[2])}L${pt([g.A[2][0] + 6, 151])}M${pt(g.A[2])}l-6 0"/>`;
   });
   return back + line(g.M, far) + line(g.B, far) + torso + `<circle class="fh" cx="${g.head[0].toFixed(1)}" cy="${g.head[1].toFixed(1)}" r="8"/>` + line(g.L, near) + line(g.A, near) + front;

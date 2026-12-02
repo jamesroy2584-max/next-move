@@ -12,6 +12,7 @@ const FCAT = [
   ["band", "Bands", "Light, cheap, and kind to joints. Most work sitting down."],
   ["yoga", "Yoga & stretch", "Slow holds. Stretch to mild pull, never pain."],
   ["cardio", "Easy cardio", "Get the heart going without the heat. Short bouts count."],
+  ["pt", "Lying down (PT-style)", "Common physical therapy home moves. All lying down, and a firm bed works. If your PT gave you a sheet, their numbers win."],
 ];
 const POS = { seat: "Seated", stand: "Standing", bed: "Bed or floor", floor: "Floor" };
 // [id, cat, name, type, sets, amount, position, steps, easier, watch]
@@ -85,6 +86,15 @@ const EX = [
   ["cside", "cardio", "Side steps", "h", 2, 60, "stand", "Step side to side along the counter, arms swinging.", "Smaller steps.", ""],
   ["cbox", "cardio", "Seated boxing", "h", 3, 45, "seat", "Quick punches forward, up, and across. Keep moving the whole time.", "Slower punches.", ""],
   ["carms", "cardio", "Arm circles", "h", 2, 30, "seat", "Arms out to the sides. Small circles forward, then backward.", "Smaller circles.", ""],
+  // v187: common PT home-program moves. Slow, small, controlled. Bed is fine.
+  ["pbreath", "pt", "Belly breathing", "h", 1, 180, "bed", "On your back, knees bent. One hand on your chest, one on your belly. Breathe in slowly and let your belly and lower ribs rise. Breathe out slowly. Chest hand stays still.", "Prop your head and knees on pillows, or do it sitting.", "Slow and easy. Stop if you get lightheaded."],
+  ["clam", "pt", "Clamshell", "rs", 3, 10, "bed", "Lie on your side, hips and knees a little bent, feet together. Squeeze your seat to lift your top knee, pause, lower slowly.", "Lift the knee only partway.", "Hips stay stacked. Don't roll backward."],
+  ["sideer", "pt", "Side-lying hip rotation", "rs", 3, 10, "bed", "Lie on your side, bottom leg bent to waist height. Keep that knee bent and thigh down, squeeze your seat, and lift the foot toward the ceiling. Pause, lower slowly.", "Smaller lift.", "Thigh stays on the bed. Move slowly."],
+  ["sideab", "pt", "Side-lying leg lift", "rs", 2, 8, "bed", "Lie on your side, bottom knee bent for balance, top leg straight. Lift the top leg a little, toes pointing forward, then lower slowly.", "Lift only a few inches.", "Don't roll back or let the toes turn up."],
+  ["pretract", "pt", "Face-down shoulder blade squeeze", "r", 3, 10, "bed", "Lie face down, forehead on a towel roll, arms by your sides, palms down. Squeeze your shoulder blades toward your spine, pause, relax.", "Shorter squeeze.", "Arms stay resting down. No shrugging."],
+  ["proneY", "pt", "Face-down Y raise", "r", 3, 10, "bed", "Face down, forehead on a towel roll, arms angled overhead in a Y, thumbs up. Keep elbows straight and lift your arms a few inches. Pause, lower slowly.", "Bend the elbows a little, or lift one arm.", "Lead with the shoulder blades. Neck relaxed."],
+  ["proneT", "pt", "Face-down T raise", "r", 3, 10, "bed", "Face down, forehead on a towel roll, arms straight out at shoulder height, palms down. Lift your arms a few inches. Pause, lower slowly.", "Bend the elbows a little, or lift one arm.", "Lead with the shoulder blades. Neck relaxed."],
+  ["proneI", "pt", "Face-down I raise", "r", 2, 8, "bed", "Face down, forehead on a towel roll, arms by your sides, palms up. Draw your shoulder blades down and lift your hands a few inches. Pause, lower slowly.", "Smaller lift.", "No shrugging."],
   ["cwalk", "cardio", "Easy walk", "h", 1, 600, "stand", "Walk at a pace where you can still talk. Inside or somewhere cool counts.", "Shorter walk.", "Cane if you use one. Turn back before you're tired."],
 ].map(([id, cat, name, type, sets, amt, pos, how, easy, watch]) => ({ id, cat, name, type, sets, amt, pos, how, easy, watch }));
 const exBy = (id) => EX.find((e) => e.id === id);
@@ -95,7 +105,11 @@ const RESTS = [30, 60, 90, 120];
 const SRCS = [["National Institute on Aging: types of exercise", "https://www.nia.nih.gov/health/exercise-and-physical-activity/three-types-exercise-can-improve-your-health-and-physical"],
   ["CDC: physical activity for people with disability", "https://www.cdc.gov/disability-and-health/articles-documents/physical-activity-for-people-with-disability.html"],
   ["National MS Society: exercise", "https://www.nationalmssociety.org/managing-ms/living-with-ms/diet-exercise-and-healthy-behaviors/exercise"],
-  ["Can Do MS: guide to exercise for MS", "https://cando-ms.org/resource/your-guide-to-exercise-for-ms/"]];
+  ["Can Do MS: guide to exercise for MS", "https://cando-ms.org/resource/your-guide-to-exercise-for-ms/"],
+  ["VA: diaphragmatic breathing", "https://www.veteranshealthlibrary.va.gov/142,82451_VA"],
+  ["Merck Manual: clamshell", "https://www.merckmanuals.com/professional/multimedia/video/side-lying-hip-external-rotation-clamshell-exercise"],
+  ["Allina Health: prone T and Y", "https://www.allinahealth.org/-/media/files/ortho/shoulder/00-therapeutic-exercise-handouts--compressed-pics.pdf"],
+  ["Side-lying hip exercise study (PMC)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3418110/"]];
 
 // 4-week beginner progression. Counts sessions, not calendar days, so a missed day never puts you behind.
 // Move: [exercise id, week-1 amount, step]. Weeks: 1 = 2 x base, 2 = 2 x (base+step), 3 = 3 x (base+step), 4 = 3 x (base+2 steps).
@@ -105,6 +119,7 @@ const PROG = {
   bal: { name: "Balance", desc: "All standing balance work. Counter in front, chair right behind you.", setup: "Set up first: counter or sturdy table in front, a solid chair right behind you, cane within reach. Hold on as much as you need. Stop and sit if you feel unsteady, dizzy, or your legs go heavy.", A: [["bstand", 10, 5], ["bshift", 6, 2], ["bside", 5, 2], ["bheel", 5, 2], ["calf", 6, 2]], B: [["btandem", 5, 5], ["bone", 5, 3], ["bback", 5, 2], ["mountain", 20, 5], ["sit2stand", 4, 2]] },
   stand: { name: "Standing strength", desc: "Legs, arms, and a little balance at the counter. Bridges on the bed.", A: [["sit2stand", 5, 2], ["wallpush", 6, 2], ["calf", 6, 2], ["bstand", 10, 5], ["bside", 5, 2]], B: [["bridge", 6, 2], ["bshift", 6, 2], ["bback", 5, 2], ["cmarch", 30, 15], ["mountain", 20, 5]] },
   yoga: { name: "Stretch & yoga", desc: "Slow holds in a chair and at the counter. Nothing on the floor.", A: [["mountain", 20, 5], ["scatcow", 4, 2], ["neck", 15, 5], ["ham", 15, 5], ["twist", 15, 5]], B: [["chest", 15, 5], ["sbend", 15, 5], ["fig4", 15, 5], ["warrior", 10, 5], ["sfold", 15, 5]] },
+  pt: { name: "Lying down (PT-style)", desc: "Hips and upper back, all lying down. A firm bed works. Builds to the usual home-program 3 × 10.", setup: "A firm bed is fine. You don't need to get down on the floor. Have a rolled towel for your forehead on the face-down moves. Slow and small. Stop if anything hurts sharply. If a PT gave you a program, follow their numbers.", A: [["pbreath", 120, 30, 1], ["clam", 6, 2], ["sideer", 6, 2], ["sideab", 5, 2], ["bridge", 6, 2]], B: [["pbreath", 120, 30, 1], ["pretract", 6, 2], ["proneY", 6, 2], ["proneT", 6, 2], ["proneI", 5, 2]] },
   kb: { name: "Kettlebell", desc: "One light bell, a chair, and the floor or bed for bridges. No swings yet.", A: [["kbdead", 5, 1], ["kbgob", 5, 1], ["kbrow", 5, 1], ["kbhold", 15, 5], ["bridge", 6, 2]], B: [["kbdead", 5, 1], ["kbspress", 5, 1], ["kbcurl", 6, 2], ["sit2stand", 5, 2], ["calf", 6, 2]] },
 };
 const P_N = 12; // 4 weeks x 3 sessions
@@ -113,9 +128,10 @@ const pDay = (n) => n % 3;
 const pKey = (n) => (n % 2 ? "B" : "A");
 function pMoves(track, n) {
   const T = PROG[track], w = pWeek(n);
-  return T[pKey(n)].map(([id, base, step]) => ({ id, sets: w < 2 ? 2 : 3, amt: base + step * (w === 0 ? 0 : w === 3 ? 2 : 1) }));
+  return T[pKey(n)].map(([id, base, step, fx]) => ({ id, sets: fx || (w < 2 ? 2 : 3), amt: base + step * (w === 0 ? 0 : w === 3 ? 2 : 1) }));
 }
 const prog = () => fit().prog || null;
+const daily = (t) => t === "yoga" || t === "pt"; // light enough to do every day
 let fSess = null; // {id, sets, amt} when an exercise is opened from the plan
 
 const fit = () => { const s = H.S(); s.fit ||= {}; const f = s.fit; f.log ||= []; f.fav ||= []; f.set ||= {}; f.rest ??= 60; f.snd ??= true; f.buzz ??= true; return f; };
@@ -277,7 +293,7 @@ function pFinish(fromTask) {
   if (fromTask) return; // the list's own "Done" toast takes over
   const linked = H.linkDone("plan");
   render(); $(".fx-plan")?.scrollIntoView({ block: "start" });
-  const msg = P.n >= P_N ? "That's all 4 weeks. Seriously, nice work." : pDay(P.n) === 0 ? `Week ${pWeek(P.n - 1) + 1} done. Week ${pWeek(P.n) + 1} adds a little.` : (P.track === "yoga" ? "Session done. Stretching daily is fine if it feels good." : "Session done. Rest a day before the next one.");
+  const msg = P.n >= P_N ? "That's all 4 weeks. Seriously, nice work." : pDay(P.n) === 0 ? `Week ${pWeek(P.n - 1) + 1} done. Week ${pWeek(P.n) + 1} adds a little.` : (daily(P.track) ? (P.track === "pt" ? "Session done. These are light enough for daily, unless your PT said otherwise." : "Session done. Stretching daily is fine if it feels good.") : "Session done. Rest a day before the next one.");
   toast(msg + (linked ? " Checked off your list too." : ""), () => { fit().prog = JSON.parse(was); save(); render(); });
 }
 function vProg() {
@@ -294,7 +310,7 @@ function vProg() {
     <div class="fx-pbar" aria-label="${P.n} of ${P_N} sessions done">${bar}</div>
     ${ask}
     ${T.setup ? `<p class="fx-setup sm">${esc(T.setup)}</p>` : ""}
-    <p class="muted sm">${["Week 1: easy on purpose. Learn the moves.", "Week 2: a couple more reps.", "Week 3: a third set.", "Week 4: a few more reps. Last week."][w]}${gap && P.track !== "yoga" ? " You already did one today. Resting a day between sessions is fine too." : ""} Tap a move to start its timer. Bad day? Do one move. It counts.</p>
+    <p class="muted sm">${["Week 1: easy on purpose. Learn the moves.", "Week 2: a couple more reps.", "Week 3: a third set.", "Week 4: a few more reps. Last week."][w]}${gap && !daily(P.track) ? " You already did one today. Resting a day between sessions is fine too." : ""} Tap a move to start its timer. Bad day? Do one move. It counts.</p>
     <ul class="fx-list fx-pl">${M.map((x) => { const e = exBy(x.id), ok = P.done.includes(x.id); return `<li class="${ok ? "ok" : ""}"><button class="fx-row" data-pmv="${x.id}"><span class="fx-n">${esc(e.name)}</span><span class="fx-m">${x.sets} × ${esc(amtLbl(e, x.amt))}${sided(e) ? " each side" : ""} · ${POS[e.pos]}</span></button><button class="fx-fav fx-chk" data-pchk="${x.id}" aria-pressed="${ok}" aria-label="${ok ? "Uncheck" : "Check off"} ${esc(e.name)}">${ok ? "✓" : ""}</button></li>`; }).join("")}</ul>
     <div class="cta-row">${H.hasLinked("plan") ? "" : `<button class="btn ghost" data-fxlist="plan">Add sessions to my list</button>`}<button class="btn ${all ? "primary" : "ghost"}" id="fx-pfin">${all ? "Finish session" : P.done.length ? `Finish with ${P.done.length} of ${M.length}` : "Mark session done"}</button></div>
     <details class="fx-pmore"><summary>Too hard, or need a change?</summary><p class="muted sm">If a week felt rough, repeat it. Moving up only when it feels OK is the whole trick.</p><div class="cta-row"><button class="btn ghost sm" id="fx-prep">Repeat ${d === 0 && P.n > 0 ? "last" : "this"} week</button><button class="btn ghost sm" id="fx-pquit">Stop the plan</button></div></details>
@@ -313,7 +329,7 @@ function bFit(m) {
   $$("[data-pmv]", m).forEach((b) => b.onclick = () => { const P = prog(), mv = pMoves(P.track, P.n).find((x) => x.id === b.dataset.pmv); fSess = mv; fEx = mv.id; R = null; render(); scrollTo(0, 0); });
   $$("[data-ptrack]", m).forEach((b) => b.onclick = () => { fit().prog = { track: b.dataset.ptrack, n: 0, done: [], hist: [], start: today() }; save(); render(); $(".fx-plan")?.scrollIntoView({ block: "start" }); });
   $$("[data-pchk]", m).forEach((b) => b.onclick = () => { const P = prog(), id = b.dataset.pchk, i = P.done.indexOf(id); i < 0 ? P.done.push(id) : P.done.splice(i, 1); save(); paint(); });
-  $$("[data-fxlist]", m).forEach((b) => b.onclick = () => { const k = b.dataset.fxlist; if (k === "plan") { const P = prog(); H.addLinked({ fit: "plan", title: `Starter plan: ${PROG[P.track].name.toLowerCase()} session`, rep: 2, mins: 15, eff: P.track === "seat" || P.track === "yoga" ? 1 : 2, notes: "Opens the Exercise screen.\nFinish the session there and this checks itself off." }); } else { const e = exBy(k.slice(3)); H.addLinked({ fit: k, title: `Exercise: ${e.name.toLowerCase()}`, rep: 0, mins: 5, eff: e.cat === "seat" || e.cat === "yoga" ? 1 : 2, notes: e.how }); } paint(); });
+  $$("[data-fxlist]", m).forEach((b) => b.onclick = () => { const k = b.dataset.fxlist; if (k === "plan") { const P = prog(); H.addLinked({ fit: "plan", title: `Starter plan: ${PROG[P.track].name.toLowerCase().replace("pt-", "PT-")} session`, rep: daily(P.track) ? 1 : 2, mins: 15, eff: P.track === "seat" || daily(P.track) ? 1 : 2, notes: "Opens the Exercise screen.\nFinish the session there and this checks itself off." }); } else { const e = exBy(k.slice(3)); H.addLinked({ fit: k, title: `Exercise: ${e.name.toLowerCase().replace("pt-", "PT-")}`, rep: 0, mins: 5, eff: e.cat === "seat" || e.cat === "yoga" || e.cat === "pt" ? 1 : 2, notes: e.how }); } paint(); });
   if (scrollTo_) { const t = scrollTo_; scrollTo_ = null; setTimeout(() => $(t)?.scrollIntoView({ block: "start" }), 30); }
   $$("[data-pfeel]", m).forEach((b) => b.onclick = () => {
     const P = prog(), was = JSON.stringify(P), f = b.dataset.pfeel, last = P.hist[P.hist.length - 1], prev = P.hist[P.hist.length - 2]; last.feel = f; P.ask = false; let msg;
@@ -364,6 +380,7 @@ const CHK = [
   { k: "bal", h: "Balance: four stances", t: 10, setup: "Counter in front, chair right behind you, cane in reach. Someone nearby is best. Hold the counter to get set, then let go only if you feel steady.", how: "Try each stance for 10 seconds, easiest first. Stop at the first one you can't hold without grabbing the counter. The timer is there if you want it.", opts: [[0, "I can't stand safely without holding on"], [1, "Feet side by side"], [2, "One foot half a step ahead"], [3, "Heel to toe"], [4, "On one foot"]], q: "Last stance you held for 10 seconds, hands off:" },
   { k: "reach", h: "Flexibility: seated reach", setup: "Sit near the front of the chair. One leg straight out, heel on the floor, toes up. Other foot flat.", how: "Breathe out and slide both hands down the straight leg as far as is comfortable. No bouncing, no forcing.", opts: [[1, "Knee or above"], [2, "Shin"], [3, "Ankle"], [4, "Toes or past"]], q: "Where did your fingertips get to?" },
   { k: "end", h: "Stamina: seated march", t: 120, up: true, setup: "Sit tall. Fan on if it's warm. Water nearby.", how: "March your knees up and down at an easy, steady pace for up to 2 minutes. Stop whenever you need to and tap I stopped. Stopping early is useful information, not failure." },
+  { k: "gear", h: "Anything to steer the plan?", how: "Pick the one that fits best. It can change which plan you get.", opts: [[1, "A physical therapist gave me home exercises"], [2, "Standing work is hard right now, but I can lie down"], [3, "I have a kettlebell"], [0, "None of these"]] }, // v187
   { k: "feel", h: "How do you feel now?", how: "Honest answer. It changes where you start.", opts: [[3, "Fine"], [2, "A bit tired"], [1, "Wiped out"]] },
 ];
 const LVW = ["Seated for now", "Building", "Solid", "Strong"];
@@ -380,7 +397,7 @@ function levels(a) {
   if (a.end != null) L.end = a.end < 30 ? 1 : a.end < 90 ? 2 : 3;
   return L;
 }
-function recommend(L, feel) {
+function recommend(L, feel, g) {
   const why = { sstr: "builds your legs from a chair first", bal: "balance is your lowest score, and better balance means fewer falls", yoga: "flexibility is your lowest score", seat: "it builds stamina without wearing you out", stand: "you've got a solid base, so standing work is next" };
   let track;
   if (feel === 1) track = "seat";
@@ -393,8 +410,12 @@ function recommend(L, feel) {
   }
   const vals = Object.values(L), avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
   const n = feel >= 2 && vals.length >= 3 && Math.min(...vals) >= 2 && avg >= 2.5 ? 3 : 0;
-  const why2 = feel === 1 ? "you're wiped out, so gentle first" : track === "stand" && L.end <= 1 ? "your legs are fine but stamina is lowest, and this one builds it with easy marching" : why[track];
-  return { track, n, why: why2 };
+  let why2 = feel === 1 ? "you're wiped out, so gentle first" : track === "stand" && L.end <= 1 ? "your legs are fine but stamina is lowest, and this one builds it with easy marching" : why[track], alt = null;
+  // v187: the steer question can hand out the lying-down and kettlebell plans too
+  if (g === 1 || g === 2) { alt = track; track = "pt"; why2 = g === 1 ? "a PT gave you home exercises, and this one builds the common ones. Their sheet wins on sets and reps" : "standing is hard right now, and this one is all lying down"; }
+  else if (g === 3 && track === "stand") { track = "kb"; why2 = "you've got a solid base and a kettlebell"; }
+  else if (g === 3) alt = "kb";
+  return { track, n, why: why2, alt: alt && alt !== track && (vals.length || alt === "kb") ? alt : null };
 }
 function rawLbl(k, a) {
   if (k === "legs") return a.legs.cant ? "Needs help to stand" : `${a.legs.n} stand${a.legs.n === 1 ? "" : "s"}${a.legs.hands ? ", with hands" : ""}`;
@@ -405,7 +426,7 @@ const CLBL = { legs: "Legs", bal: "Balance", reach: "Flexibility", end: "Stamina
 function vCheck() {
   const C = fChk, top = `<div class="g-toprow"><button class="btn ghost sm" id="fc-x">← Exercise</button></div>`;
   if (C.i < 0) return `<section class="fx fx-chkv">${top}<p class="eyebrow">Move</p><h1>Fitness check</h1>
-    <p class="muted">Five short tests, about 5 minutes. It sets where your plan starts and gives you a baseline to beat in 4 weeks. It's your own starting line, not a grade.</p>
+    <p class="muted">Four short tests and two quick questions, about 5 minutes. It sets where your plan starts and gives you a baseline to beat in 4 weeks. It's your own starting line, not a grade.</p>
     <p class="fx-safe sm"><b>Safety first.</b> Do it on an OK day, not mid-flare. Cool room, water nearby, chair behind you for anything standing. Skip any test that feels unsafe. Stop for chest pain, dizziness, new numbness, or legs going heavy. Not medical advice; a PT can do a fuller version.</p>
     <ol class="fx-cl">${CHK.slice(0, 4).map((s) => `<li>${esc(s.h)}</li>`).join("")}</ol>
     <div class="cta-row"><button class="btn primary lg" id="fc-go">Start the check</button></div>
@@ -433,20 +454,20 @@ function vCheck() {
     <div class="cta-row"><button class="btn ghost sm" id="fc-prev">${C.i ? "Back" : "Intro"}</button>${s.k === "feel" ? "" : `<button class="btn ghost sm" id="fc-skip">Skip this one</button>`}</div></section>`;
 }
 function vResult() {
-  const C = fChk, a = C.a, L = levels(a), r = recommend(L, a.feel), prev = checks()[checks().length - 1], P = prog(), T = PROG[r.track];
+  const C = fChk, a = C.a, L = levels(a), r = recommend(L, a.feel, a.gear), prev = checks()[checks().length - 1], P = prog(), T = PROG[r.track];
   const same = P && P.n < P_N && P.track === r.track;
   const rows = Object.keys(CLBL).map((k) => L[k] == null ? `<li><span>${CLBL[k]}</span><span class="muted">Skipped</span></li>` : `<li><span>${CLBL[k]}</span><span class="fc-lv"><i style="--lv:${L[k]}"></i></span><span><b>${LVW[L[k]]}</b> · ${esc(rawLbl(k, a))}${prev && prev.a[k] != null ? `<em class="muted"> was ${esc(rawLbl(k, prev.a))}</em>` : ""}</span></li>`).join("");
   return `<section class="fx fx-chkv"><div class="g-toprow"><button class="btn ghost sm" id="fc-x">← Exercise</button></div><p class="eyebrow">Fitness check · results</p><h1>${prev ? "Since last time" : "Your starting line"}</h1>
     <ul class="fc-res">${rows}</ul>
-    <div class="fx-plan fx-sec"><p class="eyebrow">Recommended</p><h2>${esc(T.name)}${r.n ? ", starting week 2" : ""}</h2><p class="muted sm">Because ${esc(r.why)}.${r.n ? " Your scores say week 1 would bore you." : ""} ${T.desc ? esc(T.desc) : ""}</p>
+    <div class="fx-plan fx-sec"><p class="eyebrow">Recommended</p><h2>${esc(T.name)}${r.n ? ", starting week 2" : ""}</h2><p class="muted sm">Because ${esc(r.why)}.${r.n ? " Your scores say week 1 would bore you." : ""} ${T.desc ? esc(T.desc) : ""}</p>${r.alt ? `<p class="muted sm">${r.alt === "kb" ? "Kettlebell plan once your scores are solid." : `Your test scores also point to ${esc(PROG[r.alt].name.toLowerCase().replace("pt-", "PT-"))}. Try it after this one, or pick it below.`}</p>` : ""}
     ${same ? `<p class="sm">That's the plan you're already on. Keep going.</p>` : ""}
-    <label class="fx-ck"><input type="checkbox" id="fc-rt" ${H.hasLinked("plan") ? "disabled" : "checked"}> ${H.hasLinked("plan") ? "Sessions are already on your list" : `Put sessions on my list (${r.track === "yoga" ? "daily" : "every other day"}) and a recheck in 4 weeks`}</label>
-    <div class="cta-row">${same ? `<button class="btn primary" id="fc-keep">Save and keep going</button>` : `<button class="btn primary" id="fc-use" data-t="${r.track}" data-n="${r.n}">Start ${esc(T.name.toLowerCase())}</button>${P && P.n < P_N ? `<button class="btn ghost" id="fc-keep">Keep my current plan</button>` : `<button class="btn ghost" id="fc-pick">Pick a different plan</button>`}`}</div></div></section>`;
+    <label class="fx-ck"><input type="checkbox" id="fc-rt" ${H.hasLinked("plan") ? "disabled" : "checked"}> ${H.hasLinked("plan") ? "Sessions are already on your list" : `Put sessions on my list (${daily(r.track) ? "daily" : "every other day"}) and a recheck in 4 weeks`}</label>
+    <div class="cta-row">${same ? `<button class="btn primary" id="fc-keep">Save and keep going</button>` : `<button class="btn primary" id="fc-use" data-t="${r.track}" data-n="${r.n}">Start ${esc(T.name.toLowerCase().replace("pt-", "PT-"))}</button>${P && P.n < P_N ? `<button class="btn ghost" id="fc-keep">Keep my current plan</button>` : `<button class="btn ghost" id="fc-pick">Pick a different plan</button>`}`}</div></div></section>`;
 }
 function cSave() { const a = fChk.a, rec = { d: today(), a, lv: levels(a), feel: a.feel }; const C = checks(); if (C.length && C[C.length - 1].d === today()) C.pop(); C.push(rec); save(); H.linkDone("check"); return rec; }
 function cRoutine(track) {
   const box = $("#fc-rt"); if (!box || !box.checked || box.disabled) return false;
-  H.addLinked({ fit: "plan", title: `Starter plan: ${PROG[track].name.toLowerCase()} session`, rep: track === "yoga" ? 1 : 2, mins: 15, eff: track === "seat" || track === "yoga" ? 1 : 2, notes: "Opens the Exercise screen.\nFinish the session there and this checks itself off." }, true);
+  H.addLinked({ fit: "plan", title: `Starter plan: ${PROG[track].name.toLowerCase().replace("pt-", "PT-")} session`, rep: daily(track) ? 1 : 2, mins: 15, eff: track === "seat" || daily(track) ? 1 : 2, notes: "Opens the Exercise screen.\nFinish the session there and this checks itself off." }, true);
   if (!H.hasLinked("check")) H.addLinked({ fit: "check", title: "Fitness recheck (5 min)", rep: 0, mins: 5, eff: 1, due: isoOff(28), notes: "Same five tests. Opens the fitness check and shows what changed." }, true);
   return true;
 }
@@ -517,14 +538,14 @@ function suggest(sr) {
   }
   if (P && P.n < P_N && short) return box("Short on time", "One move from your plan still counts:", chips(pMoves(P.track, P.n).slice(0, 3).map((x) => x.id)));
   if (low) return box("Low energy", "A seated move or two is plenty:", chips(["smarch", "sroll", "scatcow"]));
-  if (asked || !L.length) return box("Want to move a little?", checks().length ? "Six 4-week starter plans, from seated and gentle to kettlebell. A missed day just waits for you." : "A 5-minute fitness check picks a plan and starting week for you. A missed day just waits.", `<div class="cta-row">${checks().length ? "" : `<button class="btn primary" data-fitcheck>Take the fitness check</button>`}<button class="btn ghost" data-fitplan>See the starter plans</button></div>`);
+  if (asked || !L.length) return box("Want to move a little?", checks().length ? "Seven 4-week starter plans, from seated and gentle to kettlebell. A missed day just waits for you." : "A 5-minute fitness check picks a plan and starting week for you. A missed day just waits.", `<div class="cta-row">${checks().length ? "" : `<button class="btn primary" data-fitcheck>Take the fitness check</button>`}<button class="btn ghost" data-fitplan>See the starter plans</button></div>`);
   return "";
 }
 function prompt() {
   const P = prog(), L = fit().log, n7 = new Set(L.filter((l) => l.d >= isoOff(-6)).map((l) => l.d)).size;
   const c = checks()[checks().length - 1], cl = c ? `\nLast fitness check (${c.d}): ${Object.keys(CLBL).filter((k) => c.a[k] != null).map((k) => `${CLBL[k].toLowerCase()} ${rawLbl(k, c.a).toLowerCase()}`).join(", ")}${c.feel === 1 ? "; wiped out afterward" : ""}.` : "";
   if (!P && !L.length) return cl;
-  return `\nExercise: ${P ? (P.n >= P_N ? `finished a 4-week ${PROG[P.track].name.toLowerCase()} starter plan` : `on week ${pWeek(P.n) + 1} of a 4-week ${PROG[P.track].name.toLowerCase()} starter plan`) + "; " : ""}active ${n7} of the last 7 days.` + cl;
+  return `\nExercise: ${P ? (P.n >= P_N ? `finished a 4-week ${PROG[P.track].name.toLowerCase().replace("pt-", "PT-")} starter plan` : `on week ${pWeek(P.n) + 1} of a 4-week ${PROG[P.track].name.toLowerCase().replace("pt-", "PT-")} starter plan`) + "; " : ""}active ${n7} of the last 7 days.` + cl;
 }
 function fitCard() { // small Today card once there's history
   const L = fit().log; if (!L.length) return "";
