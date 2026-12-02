@@ -57,7 +57,7 @@ function vList() {
     ${C.length || m.allg.length || m.nka ? `<div class="cta-row mm-top"><button class="btn primary lg" data-mm="card">Show staff</button><button class="btn ghost" data-mm="copy">Copy list</button></div>` : ""}
     <section class="fx-sec mm-sec"><h2>Allergies</h2>
       ${m.allg.length ? `<ul class="mm-list">${m.allg.map((a, i) => `<li class="mm-it"><div><b>${esc(a.n)}</b>${a.r ? `<span class="sm">${esc(a.r)}</span>` : ""}</div><button class="btn ghost sm" data-mm-ax="${i}" aria-label="Remove ${esc(a.n)}">Remove</button></li>`).join("")}</ul>` : m.nka ? `<p class="sm"><b>No known drug allergies.</b></p>` : `<p class="muted sm">Medicine, food, latex, tape. Staff ask this almost every time.</p>`}
-      <form class="mm-af" id="mm-af"><label class="fld"><span>Allergic to</span><input id="mm-an" autocomplete="off" placeholder="Penicillin"></label><label class="fld"><span>What happens <em>(optional)</em></span><input id="mm-ar" autocomplete="off" placeholder="Hives"></label><button class="btn ghost" type="submit">Add allergy</button></form>
+      <form class="mm-af" id="mm-af"><label class="fld"><span>Allergic to</span><input id="mm-an" autocomplete="off" placeholder="Like: penicillin, latex"></label><label class="fld"><span>What happens <em>(optional)</em></span><input id="mm-ar" autocomplete="off" placeholder="Like: hives"></label><button class="btn ghost" type="submit">Add allergy</button></form>
       ${m.allg.length ? "" : `<div class="chips"><button type="button" role="checkbox" aria-checked="${!!m.nka}" data-mm="nka">No known drug allergies</button></div>`}
     </section>
     <section class="fx-sec mm-sec"><h2>Taking now</h2>
@@ -79,13 +79,13 @@ function vEdit() {
     <div class="pf-nav"><button class="btn ghost" data-mm="stopx">Cancel</button><button class="btn primary lg" data-mm="stopok">Stop it</button></div></section>`;
   return `<section class="list-h"><div><p class="eyebrow">My meds</p><h1>${ex ? "Edit " + esc(ex.n) : "Add a med"}</h1><p class="muted">Copy it from the bottle or box. Only the name is needed.</p></div></section>
     <form class="fx-sec mm-form" id="mm-f" autocomplete="off">
-      <label class="fld"><span>Name</span><input id="mm-n" value="${esc(x.n || "")}" placeholder="Pregabalin" required></label>
-      <label class="fld"><span>Dose <em>(how much each time)</em></span><input id="mm-ds" value="${esc(x.ds || "")}" placeholder="150 mg, 1 tablet, 2 puffs"></label>
+      <label class="fld"><span>Name</span><input id="mm-n" value="${esc(x.n || "")}" placeholder="Like: pregabalin" required></label>
+      <label class="fld"><span>Dose <em>(how much each time)</em></span><input id="mm-ds" value="${esc(x.ds || "")}" placeholder="Like: 150 mg, 1 tablet, 2 puffs"></label>
       <div class="fld"><span>How often</span><div class="chips" role="radiogroup" aria-label="How often">${HOW.map(([k, l]) => chip("mm-hw", k, l, x.hw === k)).join("")}</div></div>
-      ${x.hw === "oth" ? `<label class="fld"><span>Say how often</span><input id="mm-ho" value="${esc(x.ho || "")}" placeholder="Every 6 months, Mondays and Thursdays"></label>` : ""}
-      <label class="fld"><span>What it's for <em>(optional)</em></span><input id="mm-w" value="${esc(x.w || "")}" placeholder="Nerve pain"></label>
+      ${x.hw === "oth" ? `<label class="fld"><span>Say how often</span><input id="mm-ho" value="${esc(x.ho || "")}" placeholder="Like: every 6 months"></label>` : ""}
+      <label class="fld"><span>What it's for <em>(optional)</em></span><input id="mm-w" value="${esc(x.w || "")}" placeholder="Like: nerve pain"></label>
       <div class="fld"><span>Kind <em>(optional)</em></span><div class="chips" role="radiogroup" aria-label="Kind">${TY.map(([k, l]) => chip("mm-ty", k, l, x.ty === k)).join("")}</div></div>
-      <label class="fld"><span>Prescribed by <em>(optional)</em></span><input id="mm-by" value="${esc(x.by || "")}" placeholder="Dr. Lee, neurology"></label>
+      <label class="fld"><span>Prescribed by <em>(optional)</em></span><input id="mm-by" value="${esc(x.by || "")}" placeholder="Like: Dr. Lee, neurology"></label>
       <label class="fld"><span>Started <em>(optional, a guess is fine)</em></span><input type="date" id="mm-st" value="${esc(x.st || "")}" max="${today()}"></label>
       ${chg ? `<div class="pf-wrap mm-chg"><p class="sm"><b>Dose or timing changed.</b> Was ${esc(oldTxt(ex) || "blank")}.</p><div class="chips" role="radiogroup" aria-label="Kind of change">${chip("mm-real", "1", "Real change: keep the old dose in history", x.real !== false)}${chip("mm-real", "0", "Just fixing a typo", x.real === false)}</div></div>` : ""}
       <div class="pf-nav"><button class="btn ghost" type="button" data-mm="cancel">Cancel</button><button class="btn primary lg" type="submit">Save</button></div>
@@ -136,10 +136,10 @@ function bind(m) {
   const tog = (attr, key, clear) => $$(`[data-${attr}]`, m).forEach((b) => b.onclick = () => { readForm(m); const v = b.getAttribute("data-" + attr); dr[key] = dr[key] === v && clear ? "" : v; re(); });
   tog("mm-hw", "hw", false); tog("mm-ty", "ty", true);
   $$("[data-mm-real]", m).forEach((b) => b.onclick = () => { readForm(m); dr.real = b.dataset.mmReal === "1"; re(); });
-  const af = $("#mm-af", m); if (af) af.onsubmit = (e) => { e.preventDefault(); const n = $("#mm-an", m).value.trim(); if (!n) return; M().allg.push({ n, r: $("#mm-ar", m).value.trim() }); M().nka = false; touch(); save(); re(); };
+  const af = $("#mm-af", m); if (af) af.onsubmit = (e) => { e.preventDefault(); const n = $("#mm-an", m).value.trim(); if (!n) { toast("Type what you're allergic to first, like penicillin."); $("#mm-an", m).focus(); return; } M().allg.push({ n, r: $("#mm-ar", m).value.trim() }); M().nka = false; touch(); save(); re(); toast(`${n} added to allergies.`); };
   const ph = $("#mm-ph", m); if (ph) ph.onchange = () => { M().ph = ph.value.trim(); save(); };
   const f = $("#mm-f", m); if (f) f.onsubmit = (e) => {
-    e.preventDefault(); readForm(m); if (!dr.n) return;
+    e.preventDefault(); readForm(m); if (!dr.n) { toast("Add the name first, the way it reads on the bottle."); $("#mm-n", m)?.focus(); return; }
     const L = M().list, i = L.findIndex((y) => y.id === dr.id), ex = L[i];
     const x = { id: dr.id, n: dr.n, ds: dr.ds, hw: dr.hw, ho: dr.hw === "oth" ? dr.ho : "", w: dr.w, ty: dr.ty, by: dr.by, st: dr.st, h: ex?.h || [], at: ex?.at || Date.now() };
     if (ex && dr.real !== false && (ex.ds !== x.ds || ex.hw !== x.hw || ex.ho !== x.ho) && (ex.ds || ex.hw)) x.h = [...x.h, { d: today(), ds: ex.ds, hw: ex.hw, ho: ex.ho }].slice(-20);
