@@ -2299,3 +2299,15 @@ body[data-view="night"] { --bg: #06070A; --s1: #0D0F14; --s2: #141720; --s3: #1C
 .trk-fix li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .trk-fix li span { flex: 1; }
 .trk-fix li b { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* v188 cleaning schedule, Not today, Rough day */
+.rt-small { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--s2); }
+.rt-small label { display: flex; align-items: center; gap: 12px; flex: 1 1 220px; }
+.rt-small label > span { display: grid; gap: 2px; }
+.rt-today li.rest .rt-tt { color: var(--mu); }
+.rt-ch [data-rt-rough], .rt-ch .rt-rough-on { margin-left: auto; }
+.rt-ch [data-rt-rough] ~ .btn, .rt-ch .rt-rough-on ~ .btn { margin-left: 0; }
+.rt-tw h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rt-tw h2 [data-rt-rough], .rt-tw h2 .rt-rough-on { margin-left: auto; font-size: .85rem; }
+.rt-easy { margin-top: 6px; }
+.rt-clean .cta-row { margin-top: 12px; flex-wrap: wrap; }

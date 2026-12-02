@@ -195,10 +195,10 @@ function nextDue(t) {
     for (let i = 1; i < 9; i++) { const x = new Date(y, m - 1, d + i); if (t.dow.includes(x.getDay())) return x.toLocaleDateString("en-CA"); }
   }
   const base = t.due || isoOff(0), [y0, m0, d0] = base.split("-").map(Number);
-  const anchor = t.dom || d0; if ([30, 90, 365].includes(t.rep)) t.dom = anchor;
+  const anchor = t.dom || d0; if ([30, 90, 180, 365].includes(t.rep)) t.dom = anchor;
   const step = (k) => {
-    if (t.rep === 30 || t.rep === 90 || t.rep === 365) {
-      const months = (t.rep === 30 ? 1 : t.rep === 90 ? 3 : 12) * k, x = new Date(y0, m0 - 1 + months, 1);
+    if (t.rep === 30 || t.rep === 90 || t.rep === 180 || t.rep === 365) {
+      const months = (t.rep === 30 ? 1 : t.rep === 90 ? 3 : t.rep === 180 ? 6 : 12) * k, x = new Date(y0, m0 - 1 + months, 1);
       const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(anchor, last)); return x;
     }
     return new Date(y0, m0 - 1, d0 + t.rep * k);
@@ -224,15 +224,18 @@ function complete(t, mins = 0, quiet = false) {
 }
 function skip(t) { t.skips = (t.skips || 0) + 1; (t.log ||= []).push({ a: "skip", at: Date.now() }); sessionSkip.add(t.id); snoozeOpen = false; save(); render(); }
 function snooze(t, kind) {
+  if (kind === "rest" && t.rt) { snoozeOpen = false; RT.rest(t); return; } // routines: rested, not missed, back next time
   const undo = snapshot(t);
   const now = new Date();
   let until;
   if (kind === "hour") until = Date.now() + 36e5;
   else if (kind === "tonight") { const d = new Date(now); d.setHours(18, 0, 0, 0); until = d.getTime() > Date.now() ? d.getTime() : Date.now() + 3 * 36e5; }
   else if (kind === "tomorrow") until = today0() + DAY + 8 * 36e5;
+  else if (kind === "rest") { until = today0() + DAY + 5 * 36e5; (t.log ||= []).push({ a: "rest", at: Date.now(), d: isoOff(0) }); }
   else until = today0() + 7 * DAY + 8 * 36e5;
   (t.log ||= []).push({ a: "snooze", at: Date.now() });
   t.snooze = until; snoozeOpen = false; save(); render();
+  if (kind === "rest") { t.snooze = until; snoozeOpen = false; save(); render(); toast("Not today. It's back tomorrow.", undo); return; }
   toast(`Snoozed until ${new Date(until).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, undo);
 }
 
@@ -2132,6 +2135,7 @@ function card(r, label = "Your next move") {
       <button class="btn ghost lg" data-act="remind" data-id="${t.id}">Remind me</button>
     </div>
     <div class="snooze" ${snoozeOpen ? "" : "hidden"}>
+      <button class="btn ghost sm" data-sn="rest" data-id="${t.id}">Not today</button>
       <span class="lbl">Snooze until</span>
       <button class="btn ghost sm" data-sn="hour" data-id="${t.id}">1 hour</button>
       <button class="btn ghost sm" data-sn="tonight" data-id="${t.id}">Tonight</button>
@@ -2829,8 +2833,8 @@ $("#f-notes").addEventListener("input", () => { clearTimeout(window._sgT); windo
 $("#mk-text").insertAdjacentHTML("afterend", `<div id="mk-text-s" hidden>${suggRow(LABEL_SUGG, "mk-text", "set", "tight")}</div>`);
 new MutationObserver(() => { $("#mk-text-s").hidden = $("#mk-text").hidden; }).observe($("#mk-text"), { attributes: true, attributeFilter: ["hidden"] });
 // ---- calendar reminders ----
-const REP_NAME = { 1: "Daily", 7: "Weekly", 14: "Every 2 weeks", 30: "Monthly", 90: "Every 3 months", 365: "Yearly" };
-const RRULE = { 1: "FREQ=DAILY", 7: "FREQ=WEEKLY", 14: "FREQ=WEEKLY;INTERVAL=2", 30: "FREQ=MONTHLY", 90: "FREQ=MONTHLY;INTERVAL=3", 365: "FREQ=YEARLY" };
+const REP_NAME = { 1: "Daily", 7: "Weekly", 14: "Every 2 weeks", 30: "Monthly", 90: "Every 3 months", 180: "Every 6 months", 365: "Yearly" };
+const RRULE = { 1: "FREQ=DAILY", 7: "FREQ=WEEKLY", 14: "FREQ=WEEKLY;INTERVAL=2", 30: "FREQ=MONTHLY", 90: "FREQ=MONTHLY;INTERVAL=3", 180: "FREQ=MONTHLY;INTERVAL=6", 365: "FREQ=YEARLY" };
 const IS_ANDROID = /android/i.test(navigator.userAgent);
 let RM = null; // { t, day, time, date, clock }
 function remindDetails(t) {
@@ -3261,7 +3265,7 @@ addEventListener("hashchange", () => { if (openFromHash()) render(); });
 openFromHash();
 
 // ---- offline / install ----
-const APP_VER = "Dec 2, 2026 (187)";
+const APP_VER = "Dec 2, 2026 (188)";
 const APP_HOME = /github\.io$/.test(location.hostname) ? "GitHub copy" : /pplx\.app$/.test(location.hostname) ? "pplx.app copy" : location.hostname || "local copy";
 const OFF = { n: 0, of: 0, ok: "serviceWorker" in navigator, prompt: null, busy: false };
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
