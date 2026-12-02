@@ -17,7 +17,7 @@ const BASE = {
   ff: { v: "f", p: [100, 94], t: 0, a: [6, 3], b: [6, 3], l: [2, 0, 0], m: [2, 0, 0] },
   lb: { v: "s", p: [104, 116], t: -90, h: 0, a: [90, 90], b: [90, 90], l: [138, 42, -42], m: [134, 46, -46] },
   af: { v: "s", p: [94, 122], t: 70, h: 18, A: [134, 149], B: [132, 149], l: [2, -90, 90], m: [0, -90, 90] },
-  sl: { v: "s", p: [112, 142], t: -90, h: 0, a: [92, 92], b: [-90, -90], l: [68, -88, -92], m: [72, -86, -94], lf: 0.75, mf: 0.75 }, // v187: side-lying, seen from the front
+  sl: { v: "s", p: [112, 142], t: -90, h: 0, a: [92, 92], b: [-90, -90], l: [108.5, 64.9, -60], m: [96.8, 69.4, -60], lf: 1, mf: 1 }, // v193 legs fixed; v187: side-lying, seen from the front
   pr: { v: "s", p: [96, 144], t: 90, h: 0, A: [122, 150], B: [120, 150], ae: -1, be: -1, l: [-90, -90, 90], m: [-90, -90, 90] },
 };
 const SL = (o) => ["sl", o];
@@ -37,7 +37,7 @@ const SPEC = {
   sankle: ["chair", [[C({ l: [100, 22, -10] }), 0], [C({ l: [100, 22, 30] }), 0], [C({ l: [100, 18, 10] }), 0], [C({ l: [100, 22, -30] }), 0]]],
   shand: ["chair", [[C({ A: [118, 98], q: 1 }), 500], [C({ A: [118, 98], q: 0.55 }), 900]], ["ball"]],
   sroll: ["chair", [[C({ sh: [0, -6] }), 0], [C({ sh: [-4, -3] }), 0], [C({ sh: [-3, 2] }), 0], [C({ sh: [1, 0] }), 300]]],
-  slean: ["chair", [[C({ t: -2, A: [96, 84], B: [94, 86], ae: 1, be: 1 }), 400], [C({ t: -22, A: [80, 86], B: [78, 88], ae: 1, be: 1 }), H]]],
+  slean: ["chair", [[C({ t: -2, A: [98, 93], B: [96, 95], ae: -1, be: -1 }), 400], [C({ t: -22, A: [86, 95], B: [84, 97], ae: -1, be: -1 }), H]]],
   sdip: ["chairA", [[C({ A: [86, 111], B: [84, 111] }), 400], [C({ p: [86, 113], A: [86, 111], B: [84, 111], l: [80, 2, 0], m: [78, 2, 0] }), 700]]],
   shover: ["chair", [[C({ p: [86, 120], t: 30, a: [60, 70], b: [58, 66], A: 0, B: 0, L: [110, 149], M: [108, 149] }), 400], [C({ p: [89, 115], t: 36, a: [62, 72], b: [60, 68], A: 0, B: 0, L: [110, 149], M: [108, 149] }), 900]]],
   stoe: ["chair", [[C({}), 400], [C({ l: [88, 0, 32], m: [86, 0, 32] }), 700]]],
@@ -104,14 +104,14 @@ const SPEC = {
   cbox: ["chair", [[C({ a: [90, 90], A: 0, B: [96, 92] }), 0], [C({ b: [140, 150], B: 0, A: [98, 92] }), 0], [C({ a: [80, 84], A: 0, B: [96, 92], t: 4 }), 0], [C({ b: [90, 90], B: 0, A: [98, 92] }), 0]]],
   carms: ["chairF", [[SF({ a: [86, 86], b: [86, 86], A: 0, B: 0 }), 0], [SF({ a: [94, 96], b: [94, 96], A: 0, B: 0 }), 0], [SF({ a: [98, 100], b: [98, 100], A: 0, B: 0 }), 0], [SF({ a: [90, 88], b: [90, 88], A: 0, B: 0 }), 0]]],
   pbreath: ["bed", [[LB({ a: [75, 130], af: 0.7, b: [60, 170], bf: 0.45 }), 900], [LB({ c: -5, a: [72, 140], af: 0.7, b: [60, 172], bf: 0.45 }), 1800]]],
-  clam: ["mat", [[SL({}), 400], [SL({ l: [128, -128, -92], lf: 0.6 }), 900]]],
+  clam: ["mat", [[SL({}), 400], [SL({ l: [129.5, 53.1, -60] }), 900]]],
   sideer: ["mat", [[SL({ l: [80, 92, 0], lf: 0.3 }), 400], [SL({ l: [80, 140, 0], lf: 0.3 }), 900]]],
-  sideab: ["mat", [[SL({ l: [91, 91, 0], lf: 1, m: [70, -86, -94] }), 400], [SL({ l: [114, 114, 0], lf: 1, m: [70, -86, -94] }), 900]]],
+  sideab: ["mat", [[SL({ l: [91, 91, 0], lf: 1, m: [96.8, 69.4, -60] }), 400], [SL({ l: [114, 114, 0], lf: 1, m: [96.8, 69.4, -60] }), 900]]],
   pretract: ["mat", [[PR({ a: [-90, -90], b: [-90, -90], A: 0, B: 0 }), 500], [PR({ a: [-90, -90], b: [-90, -90], A: 0, B: 0, sh: [-4, -1] }), 900]], ["blade"]],
   proneY: ["mat", [[PR({ a: [90, 90], b: [90, 90], A: 0, B: 0 }), 400], [PR({ a: [103, 103], b: [103, 103], A: 0, B: 0 }), 900]]],
   proneT: ["mat", [[PR({ a: [0, 0], b: [0, 0], A: 0, B: 0, af: 0.22, bf: 0.22 }), 400], [PR({ a: [180, 180], b: [180, 180], A: 0, B: 0, af: 0.4, bf: 0.4 }), 900]]],
   proneI: ["mat", [[PR({ a: [-90, -90], b: [-90, -90], A: 0, B: 0 }), 400], [PR({ a: [-100, -100], b: [-100, -100], A: 0, B: 0, sh: [-2, 0] }), 900]]],
-  curlup: ["bed", [[LB({ a: [40, 30], b: [40, 30] }), 400], [LB({ t: -62, h: 8, a: [50, 40], b: [50, 40] }), 700]]],
+  curlup: ["bed", [[LB({ A: [114, 106], B: [112, 107] }), 400], [LB({ t: -62, h: 8, A: [122, 97], B: [120, 98] }), 700]]],
   lunge: ["floor", [[S({}), 300], [S({ p: [96, 110], L: [116, 150], M: [76, 146], m3: -50, me: 1 }), 600]]],
   sideplank: ["mat", [[S({ p: [92, 128], t: 82, h: 12, l: [-100, -100, 64], m: [-100, -100, 64], a: [0, 90], b: [0, 90], A: 0, B: 0 }), 400], [S({ p: [92, 122], t: 76, h: 10, l: [-104, -104, 60], m: [-104, -104, 60], a: [0, 90], A: 0, b: [176, 178], B: 0 }), H]]],
   brisk: ["floor", [[S({ a: [26, 70], b: [-24, 40], l: [22, 6, 0], m: [-20, -6, 0] }), 0], [S({ a: [-24, 40], b: [26, 70], l: [-20, -6, 0], m: [22, 6, 0] }), 0]]],
@@ -204,6 +204,30 @@ const CAP = {
 };
 // Fitness check steps reuse an exercise figure.
 const CHKFIG = { legs: "sit2stand", bal: "btandem", reach: "ham", end: "smarch" };
+// v193: a second camera angle for moves that are hard to read from one side. Top views are a front-view body turned 90 degrees.
+Object.assign(SPEC, {
+  "proneY@top": ["matT", [[F({ a: [150, 150], b: [150, 150] }), 400], [F({ a: [150, 150], b: [150, 150], af: 0.9, bf: 0.9, sh: [-2, 0] }), 900]], [], 90],
+  "proneT@top": ["matT", [[F({ a: [90, 90], b: [90, 90] }), 400], [F({ a: [90, 90], b: [90, 90], af: 0.9, bf: 0.9, sh: [-2, 0] }), 900]], [], 90],
+  "proneI@top": ["matT", [[F({ a: [178, 178], b: [178, 178] }), 400], [F({ a: [178, 178], b: [178, 178], af: 0.9, bf: 0.9, sh: [-1, 0] }), 900]], [], 90],
+  "pretract@top": ["matT", [[F({ a: [4, 2], b: [4, 2] }), 500], [F({ a: [4, 2], b: [4, 2], sh: [-4, 0] }), 900]], [], 90],
+  "deadbug@top": ["bedT", [[F({ a: [180, 180], b: [180, 180], af: 0.2, bf: 0.2, lf: 0.15, mf: 0.15 }), 300], [F({ a: [180, 180], b: [180, 180], bf: 0.2, lf: 0.15, m: [3, 0, 0] }), 400], [F({ a: [180, 180], b: [180, 180], af: 0.2, bf: 0.2, lf: 0.15, mf: 0.15 }), 300], [F({ a: [180, 180], b: [180, 180], af: 0.2, mf: 0.15, l: [3, 0, 0] }), 400]], [], -90],
+  "clam@top": ["matT", [[LB({ p: [104, 92], a: [90, 90], b: [-90, -90] }), 400], [LB({ p: [104, 92], a: [90, 90], b: [-90, -90], lf: 0.7 }), 900]]],
+  "squat@front": ["floor", [[F({}), 300], [F({ p: [100, 112], l: [25, 0, 0], m: [25, 0, 0], lf: 0.4, mf: 0.4, a: [14, 10], b: [14, 10], af: 0.55, bf: 0.55 }), 600]]],
+  "sit2stand@front": ["chairF", [[SF({}), 400], [F({}), 600]]],
+});
+// Which moves get a second angle: [label for the usual picture, other id, its label].
+const ALT = { proneY: ["Side", "proneY@top", "From above"], proneT: ["Side", "proneT@top", "From above"], proneI: ["Side", "proneI@top", "From above"], pretract: ["Side", "pretract@top", "From above"], deadbug: ["Side", "deadbug@top", "From above"], clam: ["Front", "clam@top", "From above"], squat: ["Side", "squat@front", "Front"], sit2stand: ["Side", "sit2stand@front", "Front"] };
+Object.assign(CAP, {
+"proneY@top": "From above: arms make a Y, thumbs up. Lift a little.",
+"proneT@top": "From above: arms straight out like a T. Lift a little.",
+"proneI@top": "From above: arms straight past your head. Lift a little.",
+"pretract@top": "From above: shoulder blades slide toward each other.",
+"deadbug@top": "From above: one arm and the opposite leg reach out, then switch.",
+"clam@top": "From above: hips and knees bent, feet in line with your back.",
+"squat@front": "From the front: knees point the same way as your toes.",
+"sit2stand@front": "From the front: knees stay over your feet as you stand.",
+});
+const VSEL = {}; // picked angle per move, for this visit
 
 const PROPS = {
   floor: "", floorF: "",
@@ -221,6 +245,8 @@ const PROPS = {
   wall: `<rect class="fw" x="140" y="18" width="10" height="133"/>`,
   bed: `<rect class="fc" x="12" y="122" width="176" height="11" rx="3"/><path class="fp" d="M18 133V151M182 133V151"/>`,
   mat: `<path class="fm" d="M16 151H184"/>`,
+  matT: `<rect class="fmt" x="24" y="30" width="162" height="106" rx="6"/>`,
+  bedT: `<rect class="fc" x="16" y="28" width="172" height="110" rx="6"/>`,
   stair: `<rect class="fc" x="112" y="132" width="76" height="19"/><path class="fp" d="M184 132V92M110 92H186"/>`,
   door: `<rect class="fw" x="118" y="18" width="8" height="133"/>`,
 };
@@ -310,7 +336,7 @@ function build(id) {
   const s = SPEC[id]; if (!s) return null;
   const keys = []; let prev = null;
   s[1].forEach(([k, hold]) => { const r = resolve(k, prev); keys.push([r, hold]); prev = r; });
-  return (cache[id] = { props: s[0], keys, dyn: s[2] || [] });
+  return (cache[id] = { props: s[0], keys, dyn: s[2] || [], rot: s[3] || 0 });
 }
 const TR = 1000;
 function poseAt(B, ms) {
@@ -325,16 +351,25 @@ function poseAt(B, ms) {
 const reduce = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function svg(id, P, cls) {
   const B = build(id);
-  return `<svg class="${cls}" viewBox="0 0 200 160" role="img" aria-hidden="true"><path class="fg" d="M6 151.5H194"/>${PROPS[B.props] || ""}<g class="fbody">${bodySvg(P, B.dyn)}</g></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 200 160" role="img" aria-hidden="true">${B.rot || /T$/.test(B.props) ? "" : '<path class="fg" d="M6 151.5H194"/>'}${PROPS[B.props] || ""}<g class="fbody"${B.rot ? ` transform="rotate(${B.rot} 100 82)"` : ""}>${bodySvg(P, B.dyn)}</g></svg>`;
 }
 // Big animated figure for the exercise screen. Reduced motion shows the key poses side by side instead.
-function html(id, label) {
-  const B = build(id); if (!B) return "";
+function html(base, label) {
+  const al = ALT[base], id = (al && VSEL[base]) || base, B = build(id); if (!B) return "";
+  const fl = String(label || "").replace(/"/g, "&quot;");
+  const vw = al ? `<div class="chips fig-vw" role="group" aria-label="Picture angle">${[[base, al[0]], [al[1], al[2]]].map(([v, l]) => `<button type="button" class="chip" data-figv="${v}" data-figb="${base}" aria-pressed="${v === id}">${l}</button>`).join("")}</div>` : "";
   if (reduce()) {
-    return `<figure class="fig fig-steps" aria-label="${label || ""}">${B.keys.slice(0, 4).map(([k], i) => `<div>${svg(id, k, "fig-svg")}<span>${i + 1}</span></div>`).join("")}<figcaption>${CAP[id] ? `<span class="fig-cap">${CAP[id]}</span> ` : ""}Steps 1 to ${Math.min(4, B.keys.length)}, then repeat.</figcaption></figure>`;
+    return `<figure class="fig fig-steps" data-figl="${fl}" aria-label="${fl}">${B.keys.slice(0, 4).map(([k], i) => `<div>${svg(id, k, "fig-svg")}<span>${i + 1}</span></div>`).join("")}<figcaption>${vw}${CAP[id] ? `<span class="fig-cap">${CAP[id]}</span> ` : ""}Steps 1 to ${Math.min(4, B.keys.length)}, then repeat.</figcaption></figure>`;
   }
-  return `<figure class="fig" data-fig="${id}"><button type="button" class="fig-btn" aria-label="${label ? label + ". " : ""}Pause or play the how-to picture">${svg(id, B.keys[0][0], "fig-svg")}<span class="fig-st">Tap to pause</span></button>${CAP[id] ? `<figcaption class="fig-cap">${CAP[id]}</figcaption>` : ""}</figure>`;
+  return `<figure class="fig" data-fig="${id}" data-figl="${fl}"><button type="button" class="fig-btn" aria-label="${fl ? fl + ". " : ""}Pause or play the how-to picture">${svg(id, B.keys[0][0], "fig-svg")}<span class="fig-st">Tap to pause</span></button>${vw}${CAP[id] ? `<figcaption class="fig-cap">${CAP[id]}</figcaption>` : ""}</figure>`;
 }
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", (e) => {
+  const b = e.target && e.target.closest && e.target.closest("[data-figv]"); if (!b) return;
+  const base = b.dataset.figb, fg = b.closest("figure"); if (!fg || !ALT[base]) return;
+  VSEL[base] = b.dataset.figv === base ? null : b.dataset.figv;
+  const w = document.createElement("div"); w.innerHTML = html(base, fg.dataset.figl || ""); const nf = w.firstElementChild;
+  fg.replaceWith(nf); const nb = nf.querySelector(`[data-figv="${b.dataset.figv}"]`); if (nb) nb.focus();
+});
 function thumb(id) { const B = build(id); return B ? svg(id, B.keys[B.keys.length > 1 ? 1 : 0][0], "fig-th").replace('viewBox="0 0 200 160"', 'viewBox="20 14 164 140"') : ""; }
 const live = {}; let raf = 0; // one clock per exercise, so a re-render doesn't restart the picture
 function tick(now) {
@@ -358,5 +393,5 @@ function wire(fg, st) {
 function start() { if (!raf && document.querySelector("figure[data-fig]")) raf = requestAnimationFrame(tick); }
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => start()).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) start(); });
-return { html, thumb, start, cap: (id) => CAP[id] || "", has: (id) => !!SPEC[id], chk: (k) => CHKFIG[k], ids: () => Object.keys(SPEC), build, poseAt, svg };
+return { html, thumb, start, cap: (id) => CAP[id] || "", has: (id) => !!SPEC[id], chk: (k) => CHKFIG[k], ids: () => Object.keys(SPEC).filter((k) => !k.includes("@")), alts: () => Object.keys(SPEC).filter((k) => k.includes("@")), build, poseAt, svg };
 })();

@@ -987,6 +987,8 @@ body[data-view="money"] .also { margin-top: 18px; }
 .fc { fill: var(--s2); stroke: var(--line); stroke-width: 1.5; }
 .fw { fill: var(--line); }
 .fm { stroke: var(--acc); stroke-width: 4; opacity: .45; }
+.fmt { fill: var(--acc); opacity: .16; }
+.fig-vw { margin: 8px 0 0; gap: 6px; } .fig-vw .chip { min-height: 40px; }
 .fl, .fs { fill: none; stroke: var(--tx); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 .fs { stroke-width: 10; }
 .fz { opacity: .38; }
