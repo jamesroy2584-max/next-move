@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next Move is now Spare Brain</title>
+<meta name="robots" content="noindex">
+<script>
+(function () {
+  var to = "https://jamesroy2584-max.github.io/spare-brain/";
+  var rest = location.pathname.replace(/^\/next-move\/?/, "");
+  if (/^(index\.html)?$/.test(rest)) rest = "";
+  var go = function () { location.replace(to + rest + location.search + location.hash); };
+  try {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.filter(function (r) { return r.scope.indexOf("/next-move/") > -1; }).map(function (r) { return r.unregister(); }));
+      }).then(function () { return window.caches ? caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }) : 0; }).then(go, go);
+      setTimeout(go, 2500);
+    } else go();
+  } catch (e) { go(); }
+})();
+</script>
+<style>body{background:#0E0F11;color:#eee;font:18px/1.5 system-ui,sans-serif;padding:32px;max-width:32em;margin:auto}a{color:#FFB547}</style>
+</head><body>
+<h1>Next Move is now Spare Brain</h1>
+<p>Same app, same lists. Taking you there now.</p>
+<p><a href="https://jamesroy2584-max.github.io/spare-brain/">Open Spare Brain</a></p>
+</body></html>
